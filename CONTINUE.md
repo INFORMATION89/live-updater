@@ -9,3 +9,5 @@ One-shot prompt: "Read AGENTS.md, PLAN.md, IMPLEMENTATION.md and CONTINUE.md. Im
 Unverified risks: OEM/native promotion eligibility, automatic background charging monitoring, source dismissal (leave unavailable where unsafe), timer metadata availability. Block 4 recommended defaults inferred, see PLAN.md.
 
 Secondary scope update (2026-12-04): see INTEGRATIONS.md. Pomo Cat exact package confirmed by owner; headphone battery is first experimental Live Status target; Transit/Uber/Uber Eats research follows. Core implementation and acceptance criteria remain unchanged. No compatibility device tests yet.
+
+Readiness prep (2026-12-04): READINESS.md and fixtures/notifications.json added. Start with pinned toolchain resolution and minimal native notification/listener/charging technical proof; then continue ordered implementation. No app code, build or CI executed. Toolchain combination not yet build-tested; Pomo Cat metadata, background charging and actual chip promotion remain device gates.

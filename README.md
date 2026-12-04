@@ -14,3 +14,6 @@ Licensed under Apache-2.0.
 
 ## Secondary objectives
 [Compatibility and Live Status research](INTEGRATIONS.md): optional chips for information not already shown by Android, including headphone battery, plus Pomo Cat and transport/delivery compatibility. These are research targets, not promised Alpha functionality.
+
+- [Development readiness and device test checklist](READINESS.md)
+- [Synthetic test fixtures](fixtures/notifications.json)

@@ -15,3 +15,6 @@ Stop at MVP, document fallback limitations. Alpha 0.1.0 publication is gated on 
 
 ## Non-blocking secondary research
 During generic timer testing, use Pomo Cat (com.enfpdev.pomocat) as a priority candidate if device evidence is available. Keep sanitized synthetic fixtures; no raw private notifications. Record compatibility outcomes in INTEGRATIONS.md. Keep provider interfaces extensible without speculative architecture. After the core MVP, evaluate optional headphone battery status and transport/order adapters independently; not required for Alpha or initial APK. No extra CI for research-only changes.
+
+## Stage zero and quality gate (approved 2026-12-04)
+Read [READINESS.md](READINESS.md) before coding. First resolve pinned toolchain and build minimal native notification, listener and battery proof paths before building UI. Use the debug-only Developer Lab and [synthetic fixtures](fixtures/notifications.json) to exercise real reducer/publisher. Fixtures are normalized test inputs, not captured data; implement corresponding tests. Follow the lifecycle, performance budgets, final review and owner device checklist in READINESS.md. Actual physical promotion/charging constraints remain unverified; supported fallbacks are acceptable with explicit limitations. No new Alpha scope or extra CI.

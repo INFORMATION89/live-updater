@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic normalized snapshots and event sequences; all packages fictional except owner-confirmed Pomo Cat identifier. Pomo Cat chronometer metadata hypothetical, not captured. nowMs=1700000000000; expected outcomes are planned contracts, not test results.",
+  "nowMs": 1700000000000,
+  "cases": [
+    {
+      "id": "progress-en",
+      "snapshot": {
+        "package": "example.download",
+        "key": "a",
+        "title": "Downloading",
+        "ongoing": true,
+        "progress": 62,
+        "max": 100
+      },
+      "expect": {
+        "kind": "progress",
+        "percent": 62
+      }
+    },
+    {
+      "id": "progress-es-text",
+      "snapshot": {
+        "package": "example.transfer",
+        "key": "b",
+        "title": "Subiendo archivo",
+        "text": "38%",
+        "ongoing": true
+      },
+      "expect": {
+        "kind": "progress",
+        "percent": 38
+      }
+    },
+    {
+      "id": "indeterminate",
+      "snapshot": {
+        "package": "example.download",
+        "title": "Downloading",
+        "ongoing": true,
+        "indeterminate": true,
+        "progress": 0,
+        "max": 0
+      },
+      "expect": {
+        "kind": "progress",
+        "indeterminate": true
+      }
+    },
+    {
+      "id": "invalid-max",
+      "snapshot": {
+        "package": "example.download",
+        "title": "Downloading",
+        "progress": 50,
+        "max": 0,
+        "ongoing": true
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "negative",
+      "snapshot": {
+        "package": "example.download",
+        "title": "Downloading",
+        "progress": -1,
+        "max": 100,
+        "ongoing": true
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "over-max",
+      "snapshot": {
+        "package": "example.download",
+        "title": "Downloading",
+        "progress": 101,
+        "max": 100,
+        "ongoing": true
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "unrelated-percent",
+      "snapshot": {
+        "package": "example.messages",
+        "title": "Sale 90%",
+        "ongoing": false
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "group-summary",
+      "snapshot": {
+        "package": "example.download",
+        "title": "Downloading",
+        "groupSummary": true,
+        "progress": 40,
+        "max": 100
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "native",
+      "snapshot": {
+        "package": "example.clock",
+        "title": "Timer",
+        "promoted": true,
+        "ongoing": true
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "self",
+      "snapshot": {
+        "package": "com.infooo.liveupdater",
+        "title": "Downloading",
+        "progress": 62,
+        "max": 100
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "excluded",
+      "snapshot": {
+        "package": "example.download",
+        "excluded": true,
+        "title": "Downloading",
+        "progress": 62,
+        "max": 100
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "pomocat-focus-hypothesis",
+      "snapshot": {
+        "package": "com.enfpdev.pomocat",
+        "key": "p",
+        "title": "Remaining Focus Time ⏳",
+        "text": "pomodoro",
+        "ongoing": true,
+        "whenMs": 1700001497000,
+        "showChronometer": true,
+        "countDown": true
+      },
+      "expect": {
+        "kind": "timer",
+        "phase": "focus",
+        "remainingSeconds": 1497
+      }
+    },
+    {
+      "id": "pomocat-break-hypothesis",
+      "snapshot": {
+        "package": "com.enfpdev.pomocat",
+        "key": "p",
+        "title": "Remaining Break Time 🏖️",
+        "text": "pomodoro",
+        "ongoing": true,
+        "whenMs": 1700000284000,
+        "showChronometer": true,
+        "countDown": true
+      },
+      "expect": {
+        "kind": "timer",
+        "phase": "break",
+        "remainingSeconds": 284
+      }
+    },
+    {
+      "id": "timer-when-only",
+      "snapshot": {
+        "package": "example.timer",
+        "title": "Timer",
+        "whenMs": 1700001497000
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "timer-expired",
+      "snapshot": {
+        "package": "example.timer",
+        "title": "Timer",
+        "whenMs": 1699999999000,
+        "showChronometer": true,
+        "countDown": true
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "message-with-progress",
+      "snapshot": {
+        "package": "example.messages",
+        "category": "msg",
+        "title": "Download 50%",
+        "progress": 50,
+        "max": 100
+      },
+      "expect": {
+        "kind": "reject"
+      }
+    },
+    {
+      "id": "lifecycle-duplicate",
+      "events": [
+        "start:a",
+        "update:a:20",
+        "update:a:20",
+        "explicitComplete:a",
+        "remove:a"
+      ],
+      "expect": {
+        "terminalWrites": 1,
+        "outcome": "completed"
+      }
+    },
+    {
+      "id": "lifecycle-removal",
+      "events": [
+        "start:a",
+        "update:a:20",
+        "sourceRemoved:a"
+      ],
+      "expect": {
+        "terminalWrites": 1,
+        "outcome": "ended_unknown"
+      }
+    },
+    {
+      "id": "lifecycle-dismiss",
+      "events": [
+        "start:a",
+        "userDismissDerived:a",
+        "update:a:50",
+        "reconcile:a"
+      ],
+      "expect": {
+        "activeSource": true,
+        "derivedVisible": false
+      }
+    },
+    {
+      "id": "lifecycle-revoke",
+      "events": [
+        "start:a",
+        "revokeAccess"
+      ],
+      "expect": {
+        "derivedVisible": false,
+        "outcomeNot": "completed"
+      }
+    },
+    {
+      "id": "lifecycle-multiple",
+      "events": [
+        "start:a",
+        "start:b",
+        "explicitCancel:a"
+      ],
+      "expect": {
+        "activeKeys": [
+          "b"
+        ],
+        "outcome": "canceled"
+      }
+    },
+    {
+      "id": "battery-positive",
+      "battery": {
+        "currentUa": 2000000,
+        "voltageMv": 4000,
+        "status": "charging",
+        "plugged": true
+      },
+      "expect": {
+        "watts": 8
+      }
+    },
+    {
+      "id": "battery-unsupported",
+      "battery": {
+        "currentUa": -2147483648,
+        "voltageMv": 4000,
+        "status": "charging",
+        "etaMs": -1
+      },
+      "expect": {
+        "watts": null,
+        "etaMs": null
+      }
+    },
+    {
+      "id": "battery-negative",
+      "battery": {
+        "currentUa": -100000,
+        "voltageMv": 4000,
+        "plugged": true,
+        "status": "not_charging"
+      },
+      "expect": {
+        "chargingWatts": null
+      }
+    },
+    {
+      "id": "battery-zero",
+      "battery": {
+        "currentUa": 0,
+        "voltageMv": 4000,
+        "plugged": true,
+        "status": "not_charging"
+      },
+      "expect": {
+        "chargingWatts": null
+      }
+    },
+    {
+      "id": "battery-full",
+      "battery": {
+        "status": "full",
+        "plugged": true,
+        "level": 100,
+        "scale": 100
+      },
+      "expect": {
+        "derivedVisible": false
+      }
+    }
+  ]
+}
