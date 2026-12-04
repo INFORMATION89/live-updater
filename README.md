@@ -11,3 +11,6 @@ Planned first release: 0.1.0 Alpha. The first build is a debug APK for manual te
 - [Privacy](PRIVACY.md)
 
 Licensed under Apache-2.0.
+
+## Secondary objectives
+[Compatibility and Live Status research](INTEGRATIONS.md): optional chips for information not already shown by Android, including headphone battery, plus Pomo Cat and transport/delivery compatibility. These are research targets, not promised Alpha functionality.
