@@ -46,3 +46,20 @@ Track package/version, Android/OEM, source metadata type, native promotion obser
 
 ## Scope
 Tonight: prioritize MVP/debug APK; Pomo Cat compatibility research only if inexpensive and real evidence available. No experimental Bluetooth implementation, additional CI, or adapter-specific release gate. Post-MVP: evaluate headphone battery, then Transit/Uber/Uber Eats based on observed data and user approval. Future release numbering and display mode defaults remain undecided.
+
+## Research findings — 2026-12-04
+Public documentation only; not device tested.
+
+### Pomo Cat
+[Official FAQ](https://pomocat.enfpdev.com/faq/) addresses background timers and focus/break transitions; [Play listing](https://play.google.com/store/apps/details?id=com.enfpdev.pomocat) mentions notification/timer stability improvements. Neither confirms exact payload. Inspect Notification.when, EXTRA_SHOW_CHRONOMETER, EXTRA_CHRONOMETER_COUNT_DOWN, channel, category, ongoing flag and visible text. [Android notification reference](https://developer.android.com/reference/android/app/Notification). Prefer native countdown with credible deadline; no per-second app polling. Test focus, break, pause, resume, reset and completion. Screenshot establishes visible content, not metadata; use locally inspected adb shell dumpsys notification or a developer-only sanitized allowlisted diagnostic for this package. Never upload full dumps or read private app storage.
+
+### Bluetooth
+- [AOSP BluetoothDevice](https://android.googlesource.com/platform/packages/modules/Bluetooth/+/5b0a0284d21c4cfa9e2a99afeca348c601a95f6c/framework/java/android/bluetooth/BluetoothDevice.java) marks getBatteryLevel and ACTION_BATTERY_LEVEL_CHANGED as hidden/SystemApi. Do not call hidden methods in standard provider. Literal broadcast reception might work on some builds, but undocumented; defer as compatibility experiment, no reflection or hidden API exemptions.
+- [Public BluetoothHeadset API](https://developer.android.com/reference/android/bluetooth/BluetoothHeadset) exposes vendor-specific headset events; test actual battery-bearing events, not universal or necessarily available immediately. [BluetoothGatt](https://developer.android.com/reference/android/bluetooth/BluetoothGatt) supports characteristic reads for supported standard BLE battery services. Avoid unnecessary links and polling.
+- [tinybattery](https://github.com/r2ality/tinybattery) documents profile discovery and best-effort broadcast caching; [ylih](https://f-droid.org/packages/it.eldavo.ylih/) connection-driven tracking; [CAPod](https://github.com/d4rken-org/capod) AirPods/Beats component readings; [earshot](https://github.com/HellzYeahh/earshot) multi-brand support. Research references only, not dependencies or verified coverage. Review licenses before code reuse. Shizuku permissions and compatibility require separate verification.
+- First experiment: connected audio accessory, single valid battery percentage, opt-in, dismiss on disconnect/revocation, omit stale or invalid values. Add separate bud/case readings only when verified. No assumed averages. Test normal headset before manufacturer-specific integrations.
+
+### Native promotion
+[Official guide](https://developer.android.com/develop/ui/views/notifications/live-update) permits Standard and BigTextStyle in addition to ProgressStyle; no fake progress for status chips. Request POST_PROMOTED_NOTIFICATIONS, ongoing flag, promotion request, title, eligible channel; no custom layout, group summary or colorized flag. Distinguish hasPromotableCharacteristics, canPostPromotedNotifications and actual FLAG_PROMOTED_ONGOING. Chip width 96dp per guide; use compact values. OS controls visibility/concurrency. Optional connected-device session is an experiment outside recommended usage; dashboard or explicitly enabled regular notification fallback. No bypass.
+
+Order: Pomo Cat metadata; headphone battery proof of concept after MVP; Transit/Uber/Uber Eats fixtures and native-skip checks. No application code, CI or physical tests in this research pass.
