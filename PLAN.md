@@ -30,3 +30,6 @@ Use official [Material Symbols](https://fonts.google.com/icons), Rounded family,
 
 ## Engineering constraints
 Implementation must comply with [RULES.md](RULES.md). These mandatory quality and review gates do not expand MVP scope or alter the approved architecture.
+
+## Approved follow-up — momentary Developer Status (2026-12-05)
+Owner approved momentary Developer Status chips with a five-second display duration. Developer Status is an optional, individually opt-in Live Status feature for observed USB ADB, wireless ADB and Shizuku state changes; disabled until enabled by user. Once enabled, momentary is the approved default. A persistent mode is a possible later option, not approved for implementation here. Distinguish bounded Live Activities, persistent Live Status and momentary Live Status; only expose information not already shown in the status bar or native Live Updates. See INTEGRATIONS.md for the Developer Status acceptance contract. This is approved follow-up scope, not a change to frozen MVP acceptance, and does not lift the owner device review gate in AGENTS.md or authorize coding, device control or CI.

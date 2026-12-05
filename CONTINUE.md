@@ -15,3 +15,6 @@ Readiness prep (2026-12-04): READINESS.md and fixtures/notifications.json added.
 Icon policy added 2026-12-04: Material Symbols Rounded official VectorDrawable imports, shared semantic mapping, monochrome native notification icons, temporary adaptive launcher icon using official symbol. See READINESS.md section 8 and AGENTS.md. No custom icon geometry or icon dependencies; no assets imported yet.
 
 Engineering rules (2026-12-04): RULES.md added; AGENTS.md, IMPLEMENTATION.md and READINESS.md require compliance with R01–R14 before changes and at final review. No architecture/scope changes, app code, automated enforcement or CI runs introduced. Read RULES.md before coding.
+
+## Current coordination — 2026-12-05
+The earlier pre-implementation notes above are historical. Implementation exists on impl/mvp (reviewed head 19cc19c00a097881d320dcac74b180909b892208); follow AGENTS.md owner device review gate, KNOWN_ISSUES.md and AUDIT.md before corrections. Draft PR #1 remains the implementation PR per the gate. Owner approved a future opt-in Developer Status feature: momentary mode, five seconds; see PLAN.md and INTEGRATIONS.md. No permission to resume correction coding, phone/ADB control, builds or CI follows from this approval. Integrate current main docs into impl/mvp before resuming approved work. No feature code or tests executed in this documentation update.
