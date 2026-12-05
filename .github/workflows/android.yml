@@ -19,8 +19,10 @@ jobs:
           java-version: '17'
       - name: Verify wrapper
         run: echo '81a82aaea5abcc8ff68b3dfcb58b3c3c429378efd98e7433460610fecd7ae45f  gradle/wrapper/gradle-wrapper.jar' | sha256sum --check
-      - name: Install Android SDK
-        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Verify runner Android SDK
+        run: |
+          test -r "${ANDROID_HOME:?Android SDK is required}/platforms/android-36/android.jar"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt"
       - name: Run local acceptance checks on Linux
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease --console=plain
       - name: Check packaged permissions and release isolation
