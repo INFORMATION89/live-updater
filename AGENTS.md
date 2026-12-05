@@ -14,3 +14,7 @@ Icon rule: use official Google Material Symbols Rounded Android VectorDrawable X
 
 ## Mandatory engineering rules
 Read [RULES.md](RULES.md) before implementation. R01–R14 are hard acceptance gates for every agent. Follow the pre-change and final diff review process there; ordinary in-scope choices remain autonomous, but material deviations require owner approval. No exceptions may be silently self-approved. Do not claim implementation complete with unresolved rule violations. The PR must include compliance and verification evidence; sign Made by ChatGPT.
+
+## Owner device review gate (2026-12-05)
+
+Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) before any further implementation or device testing. It supersedes prior autonomous implementation permission for corrections: pause code/UI/toolchain changes until owner approves the design and consolidated test matrix. No phone/ADB control, repeated builds/installations or new full CI without explicit owner approval. No merge or release while device acceptance is unresolved. Existing impl/mvp must incorporate this gate before resuming; draft PR #1 remains the single implementation PR.
