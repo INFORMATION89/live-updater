@@ -1,0 +1,26 @@
+<resources>
+    <string name="lab">Laboratorio de desarrollo</string>
+    <string name="lab_intro">Las actividades simuladas prueban las notificaciones de Android sin modificar las notificaciones de origen ni el historial.</string>
+    <string name="lab_determinate">Iniciar progreso</string>
+    <string name="lab_indeterminate">Iniciar progreso indeterminado</string>
+    <string name="lab_update">Actualizar progreso</string>
+    <string name="lab_finish">Completar progreso</string>
+    <string name="lab_cancel">Cancelar progreso</string>
+    <string name="lab_focus">Iniciar temporizador de concentración</string>
+    <string name="lab_break">Iniciar temporizador de descanso</string>
+    <string name="lab_pause">Pausar temporizador</string>
+    <string name="lab_reset_timer">Reiniciar temporizador</string>
+    <string name="lab_charge">Muestra de carga</string>
+    <string name="lab_missing">Sin corriente ni estimación</string>
+    <string name="lab_negative">Corriente negativa</string>
+    <string name="lab_full">Batería llena</string>
+    <string name="lab_unplug">Desconectado</string>
+    <string name="lab_multiple">Iniciar las tres actividades</string>
+    <string name="lab_permission">Simular notificaciones bloqueadas</string>
+    <string name="lab_promotion">Simular que no se pueden destacar</string>
+    <string name="lab_reset">Reiniciar todas las simulaciones</string>
+    <string name="lab_counts">Muestras %1$d · envíos %2$d · activas %3$d</string>
+    <string name="lab_flags">Permiso de Android %1$s · la simulación permite envíos %2$s · elegible %3$s · destacadas %4$d</string>
+    <string name="lab_yes">sí</string>
+    <string name="lab_no">no</string>
+</resources>

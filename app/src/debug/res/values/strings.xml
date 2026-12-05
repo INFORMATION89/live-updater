@@ -1,0 +1,26 @@
+<resources>
+    <string name="lab">Developer Lab</string>
+    <string name="lab_intro">Synthetic activities exercise Android notifications. No source notifications or history are changed.</string>
+    <string name="lab_determinate">Start progress</string>
+    <string name="lab_indeterminate">Start indeterminate progress</string>
+    <string name="lab_update">Update progress</string>
+    <string name="lab_finish">Finish progress</string>
+    <string name="lab_cancel">Cancel progress</string>
+    <string name="lab_focus">Start focus timer</string>
+    <string name="lab_break">Start break timer</string>
+    <string name="lab_pause">Pause timer</string>
+    <string name="lab_reset_timer">Reset timer</string>
+    <string name="lab_charge">Charging sample</string>
+    <string name="lab_missing">Missing current and estimate</string>
+    <string name="lab_negative">Negative current</string>
+    <string name="lab_full">Full battery</string>
+    <string name="lab_unplug">Unplugged</string>
+    <string name="lab_multiple">Start all three activities</string>
+    <string name="lab_permission">Simulate blocked notifications</string>
+    <string name="lab_promotion">Simulate unavailable promotion</string>
+    <string name="lab_reset">Reset all simulations</string>
+    <string name="lab_counts">Samples %1$d · posts %2$d · active %3$d</string>
+    <string name="lab_flags">Android permission %1$s · simulation allows posting %2$s · eligible %3$s · promoted %4$d</string>
+    <string name="lab_yes">yes</string>
+    <string name="lab_no">no</string>
+</resources>

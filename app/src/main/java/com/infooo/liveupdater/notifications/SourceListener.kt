@@ -1,0 +1,95 @@
+package com.infooo.liveupdater.notifications
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.os.BadParcelableException
+import android.os.Process
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import com.infooo.liveupdater.LiveUpdater
+import com.infooo.liveupdater.providers.progress.MAX_FIELD_LENGTH
+import com.infooo.liveupdater.providers.progress.Snapshot
+import java.security.MessageDigest
+import java.util.HexFormat
+
+internal data class Source(
+    val key: String,
+    val snapshot: Snapshot,
+    val postTime: Long,
+    val intent: PendingIntent?,
+)
+
+class SourceListener : NotificationListenerService() {
+    private val runtime get() = (application as LiveUpdater).runtime
+    private var connected = false
+
+    override fun onListenerConnected() {
+        connected = true
+        runtime.connect(::snapshot)
+    }
+
+    override fun onListenerDisconnected() = disconnect()
+
+    override fun onDestroy() {
+        disconnect()
+        super.onDestroy()
+    }
+
+    private fun disconnect() {
+        if (!connected) return
+        connected = false
+        runtime.disconnect()
+    }
+
+    private fun snapshot(): List<Source> = if (connected) {
+        activeNotifications.orEmpty().mapNotNull(::source)
+    } else emptyList()
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (connected) source(sbn)?.let(runtime::sourceChanged)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        if (!connected || sbn.user != Process.myUserHandle()) return
+        if (sbn.packageName == packageName) {
+            if (reason == REASON_CANCEL || reason == REASON_CANCEL_ALL) sbn.tag?.let(runtime::dismiss)
+        } else {
+            runtime.sourceRemoved(digest(sbn.key), sbn.postTime)
+        }
+    }
+
+    private fun source(sbn: StatusBarNotification): Source? {
+        if (sbn.user != Process.myUserHandle() || sbn.packageName == packageName) return null
+        val notification = sbn.notification
+        val extras = notification.extras
+        val key = digest(sbn.key)
+        val snapshot = try {
+            Snapshot(
+                packageName = sbn.packageName,
+                title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.take(MAX_FIELD_LENGTH)?.toString().orEmpty(),
+                text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.take(MAX_FIELD_LENGTH)?.toString().orEmpty(),
+                category = notification.category,
+                ongoing = sbn.isOngoing,
+                native = notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0 ||
+                    extras?.getBoolean(REQUEST_PROMOTION) == true,
+                groupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
+                privateSource = notification.visibility == Notification.VISIBILITY_SECRET,
+                value = extras?.takeIf { it.containsKey(Notification.EXTRA_PROGRESS) }
+                    ?.getInt(Notification.EXTRA_PROGRESS, Int.MIN_VALUE),
+                max = extras?.takeIf { it.containsKey(Notification.EXTRA_PROGRESS_MAX) }
+                    ?.getInt(Notification.EXTRA_PROGRESS_MAX, Int.MIN_VALUE),
+                indeterminate = extras?.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE) == true,
+                countdown = extras?.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) == true &&
+                    extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN),
+                whenMs = notification.`when`,
+                postedAtWall = sbn.postTime,
+            )
+        } catch (_: BadParcelableException) {
+            Snapshot(packageName = sbn.packageName, privateSource = true)
+        }
+        return Source(key, snapshot, sbn.postTime, notification.contentIntent)
+    }
+
+    private fun digest(key: String) =
+        HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(key.toByteArray()))
+}
