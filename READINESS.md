@@ -83,3 +83,36 @@ Record Android version/OEM, build SHA, APK variant, result (pass/fail/blocked/no
 - [ ] Optional post-MVP: AirPods Pro 90% observation follow-up; confirm public API access and disconnect/revoke; do not block Alpha for this.
 No release before owner physical acceptance; record unsupported cases rather than mark pass. No device evidence currently.
 
+## 8. Icon asset contract (2026-12-04)
+Owner requested a predefined icon policy to avoid custom drawing. Engineering defaults: Material Symbols Rounded, weight 400, grade 0, optical size 24, fill 0 for normal UI and fill 1 for selected navigation / notification glyphs where appropriate. This is a proposed consistent visual default, not a change to the frozen functional scope.
+
+Import official Android XML from https://fonts.google.com/icons (Android download) into app/src/main/res/drawable with descriptive names such as ic_download_24.xml; for official upstream SVG only, use Android Studio Vector Asset import. Preserve exported geometry. Record source symbol name, variant/axes, source URL, import date and upstream revision when obtainable in an asset provenance/third-party notices file. Retain Apache-2.0 license and applicable upstream notices. Bundle only used drawables. No runtime font, external asset service, material-icons-core/extended, icon library dependencies, AI-drawn paths, Canvas icons, or hand-authored replacement paths. Fallback: closest existing official symbol or omit redundant decoration, not a custom drawing.
+
+Suggested semantic mapping (verify exact names in official catalog when importing):
+| Role | Material Symbol |
+|---|---|
+| Home | home |
+| History | history |
+| Settings | settings |
+| Charging | battery_charging_full |
+| Download / upload | download / upload |
+| Generic progress | sync |
+| Timer / focus | timer |
+| Break | coffee |
+| Completed / canceled / uncertain | check_circle / cancel / help |
+| Paused / resume | pause / play_arrow |
+| Permissions / warning | shield / warning |
+| App management | apps |
+| Back / details / close | arrow_back / chevron_right / close |
+| Developer Lab | science |
+| Future headphone / transit / ride / delivery | headphones / directions_transit / directions_car / delivery_dining |
+
+Compose: standard Icon(painterResource(...), contentDescription=...) with MaterialTheme/LocalContentColor, normally 24 dp, 48 dp minimum interactive target, localized description for standalone actions and null for redundant decorative icons. No icon-only state distinction; add text or semantic state. Navigation filled selection and unfilled inactive variants, native Material3 component behavior. Support RTL auto-mirroring only for directional navigation, not media controls. Use installed app icon via PackageManager as an Image for app identity when available; preserve original colors, fall back to apps. Do not copy third-party branding or draw lookalikes. No broad package visibility permission solely for icons.
+
+Notifications: stable, local, simple monochrome alpha-mask small icon (opaque white silhouette, transparent background), sourced from filled official Material Symbols, suitable at small sizes; Android controls tint and sizing. Use Notification.Builder.setSmallIcon with local drawable resource; use shared semantic mapping where feasible. Never use an adaptive launcher icon, colored bitmap, emoji, or source-app icon as the status-bar glyph. Verify legibility on chip, shade, light/dark and lock screen. Do not modify icon geometry to show changing numeric readings; use native short critical text/progress instead.
+
+Launcher: use Android Studio Image Asset Studio adaptive icon template with official notifications_active foreground, theme-compatible background and monochrome layer; temporary Alpha identity, no original logo design in MVP. If launcher asset import requires conversion, use official tooling, no drawn glyph. Keep separate launcher and notification resources.
+
+Review gate: verify icons are official imported resources with attribution, no manual paths or old icon dependencies, semantic mapping reused, theme tint and accessibility correct; test notification masks and launcher themed icon. No icon files imported or runtime verification performed by this documentation change.
+
+References: https://developer.android.com/develop/ui/compose/graphics/images/material ; https://developers.google.com/fonts/docs/material_symbols ; https://github.com/google/material-design-icons ; https://developer.android.com/studio/write/create-app-icons ; https://developer.android.com/design/ui/mobile/guides/home-screen/notifications

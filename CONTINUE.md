@@ -11,3 +11,5 @@ Unverified risks: OEM/native promotion eligibility, automatic background chargin
 Secondary scope update (2026-12-04): see INTEGRATIONS.md. Pomo Cat exact package confirmed by owner; headphone battery is first experimental Live Status target; Transit/Uber/Uber Eats research follows. Core implementation and acceptance criteria remain unchanged. No compatibility device tests yet.
 
 Readiness prep (2026-12-04): READINESS.md and fixtures/notifications.json added. Start with pinned toolchain resolution and minimal native notification/listener/charging technical proof; then continue ordered implementation. No app code, build or CI executed. Toolchain combination not yet build-tested; Pomo Cat metadata, background charging and actual chip promotion remain device gates.
+
+Icon policy added 2026-12-04: Material Symbols Rounded official VectorDrawable imports, shared semantic mapping, monochrome native notification icons, temporary adaptive launcher icon using official symbol. See READINESS.md section 8 and AGENTS.md. No custom icon geometry or icon dependencies; no assets imported yet.
