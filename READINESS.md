@@ -116,3 +116,6 @@ Launcher: use Android Studio Image Asset Studio adaptive icon template with offi
 Review gate: verify icons are official imported resources with attribution, no manual paths or old icon dependencies, semantic mapping reused, theme tint and accessibility correct; test notification masks and launcher themed icon. No icon files imported or runtime verification performed by this documentation change.
 
 References: https://developer.android.com/develop/ui/compose/graphics/images/material ; https://developers.google.com/fonts/docs/material_symbols ; https://github.com/google/material-design-icons ; https://developer.android.com/studio/write/create-app-icons ; https://developer.android.com/design/ui/mobile/guides/home-screen/notifications
+
+## 9. Mandatory engineering review
+The final review also checks every rule R01–R14 in [RULES.md](RULES.md). Include a compact compliance checklist with evidence and owner-approved exceptions, if any. Unresolved violations block a completion claim; unrun physical device checks remain explicitly pending. Prefer existing compiler/lint/test checks; do not invent a custom framework to enforce rules. No extra full CI without approval.

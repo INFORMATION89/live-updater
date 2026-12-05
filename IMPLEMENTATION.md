@@ -18,3 +18,6 @@ During generic timer testing, use Pomo Cat (com.enfpdev.pomocat) as a priority c
 
 ## Stage zero and quality gate (approved 2026-12-04)
 Read [READINESS.md](READINESS.md) before coding. First resolve pinned toolchain and build minimal native notification, listener and battery proof paths before building UI. Use the debug-only Developer Lab and [synthetic fixtures](fixtures/notifications.json) to exercise real reducer/publisher. Fixtures are normalized test inputs, not captured data; implement corresponding tests. Follow the lifecycle, performance budgets, final review and owner device checklist in READINESS.md. Actual physical promotion/charging constraints remain unverified; supported fallbacks are acceptable with explicit limitations. No new Alpha scope or extra CI.
+
+## Engineering gate
+Before each task and before declaring implementation complete, apply [RULES.md](RULES.md) R01–R14. Reuse maintained components, design-system values and official icon assets, review dependencies/licenses, map every implemented feature to acceptance criteria, and inspect the diff for unapproved changes, duplicate logic, hidden defects and resource leaks. Record compliance, exact test results and any blockers in CONTINUE.md and the implementation PR. No additional CI solely for this gate.

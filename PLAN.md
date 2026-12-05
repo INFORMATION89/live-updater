@@ -27,3 +27,6 @@ The user wants optional Dynamic Island-inspired chips exposing useful informatio
 
 ## Iconography
 Use official [Material Symbols](https://fonts.google.com/icons), Rounded family, as the single functional icon set. Default unfilled for navigation and controls, filled for selected navigation and small notification glyphs when legibility benefits. Standard 24 dp optical size and weight 400, Material theme content tint; no hand-drawn paths, Canvas icons, emoji substitutes, custom icon packs or gradients. Use the platform-provided installed app icon for source app identity where appropriate, not as a small notification icon. Launcher: temporary official `notifications_active` symbol in an Android Studio-generated adaptive icon with monochrome layer; original branding deferred. See READINESS.md for the asset rules and symbol mapping.
+
+## Engineering constraints
+Implementation must comply with [RULES.md](RULES.md). These mandatory quality and review gates do not expand MVP scope or alter the approved architecture.
