@@ -18,3 +18,5 @@ Read [RULES.md](RULES.md) before implementation. R01–R14 are hard acceptance g
 ## Owner device review gate (2026-12-05)
 
 Read [KNOWN_ISSUES.md](KNOWN_ISSUES.md) before any further implementation or device testing. It supersedes prior autonomous implementation permission for corrections: pause code/UI/toolchain changes until owner approves the design and consolidated test matrix. No phone/ADB control, repeated builds/installations or new full CI without explicit owner approval. No merge or release while device acceptance is unresolved. Existing impl/mvp must incorporate this gate before resuming; draft PR #1 remains the single implementation PR.
+
+Read [AUDIT.md](AUDIT.md) alongside KNOWN_ISSUES.md. Its A/D IDs are the correction backlog and test inputs; use the design sequence and record owner decisions before changing code. Static findings are not device test results.
