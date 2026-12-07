@@ -87,3 +87,6 @@ Status: approved product behavior; API/source compatibility, visual design and i
 
 ## Information-first priority review (2026-12-07)
 Owner motto: **Prioritize information that Android doesn't already display.** See INFORMATION_REVIEW.md for every integration disposition. Pomo Cat and headphones remain high-value research targets where their data is missing from the intended chip surface; Transit/Uber/Uber Eats conditional on current native coverage; generic transfers preferred over unnecessary dedicated adapters. Exclude native duplicates. Developer Status remains opt-in momentary five seconds, not a persistent connection indicator. No new implementation scope or compatibility claims.
+
+## Superseding notification rule (2026-12-07)
+No standalone ordinary app notifications, including optional Live Status fallback. If promotion is known unavailable, use dashboard-only state; do not deliberately post an unpromoted notification. Native Live Updates remain Android notifications and may be rendered/demoted by Android. This supersedes earlier optional regular fallback examples, preserves original notifications and the five-second Developer Status scope.

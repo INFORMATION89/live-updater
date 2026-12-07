@@ -24,3 +24,6 @@ Owner approved omitting explicit battery percentage by default from the expanded
 
 ## Product motto and review — 2026-12-07
 Owner approved motto: Prioritize information that Android doesn't already display. INFORMATION_REVIEW.md reviews implementation head 19cc19c and planned integrations. LU-12 added to pending correction list; LU-11 retained. Preserve native skip and primary wattage, review redundant fallback, default presentation, suppression lifecycle and direct source tap with owner. Proposed changes do not override previously approved fallback behavior until approved. Main docs only; incorporate before resuming approved work on draft PR #1. No code, build, device control or CI.
+
+## Owner notification preference — 2026-12-07
+LU-13 pending: no ordinary app notifications or intentional unpromoted fallback; silently remove charging presentation when charging pauses, without ending underlying session, resume if verified and not suppressed. PLAN.md supersedes previous fallback policy. No code, tests, CI, device control or correction authorization; incorporate docs into impl/mvp before approved work.

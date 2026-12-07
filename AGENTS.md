@@ -23,3 +23,5 @@ Read [AUDIT.md](AUDIT.md) alongside KNOWN_ISSUES.md. Its A/D IDs are the correct
 
 ## Information-first product gate (2026-12-07)
 Project motto: **Prioritize information that Android doesn't already display.** Read INFORMATION_REVIEW.md before designing any new provider or modifying presentation. Identify intended surface, existing native/source information, incremental signal, supported evidence, cost and fallback. Do not introduce duplicate presentation by default or suppress originals to manufacture value. Keep existing scope and require owner approval for changed fallback/defaults and correction implementation.
+
+Live Updates-only rule (owner decision 2026-12-07, LU-13): no standalone ordinary notifications or deliberate regular-notification fallback for any provider. On paused charging, silently remove our presentation without falsely ending the session. Keep original source/system notifications. Native promoted notifications and OS-owned rendering remain permitted; do not claim the OS guarantees chip visibility. Follow PLAN.md and the existing correction gate.

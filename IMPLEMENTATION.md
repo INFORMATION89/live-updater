@@ -21,3 +21,6 @@ Read [READINESS.md](READINESS.md) before coding. First resolve pinned toolchain 
 
 ## Engineering gate
 Before each task and before declaring implementation complete, apply [RULES.md](RULES.md) R01–R14. Reuse maintained components, design-system values and official icon assets, review dependencies/licenses, map every implemented feature to acceptance criteria, and inspect the diff for unapproved changes, duplicate logic, hidden defects and resource leaks. Record compliance, exact test results and any blockers in CONTINUE.md and the implementation PR. No additional CI solely for this gate.
+
+## Presentation correction — LU-13 (2026-12-07)
+Owner-approved Live Updates-only policy supersedes ordinary-notification fallback. Implement only after existing correction gate opens. Test silent charging pause/resume independent of session state, no standalone alerts, promotion known unavailable (dashboard only), system demotion handling, native skip and source retention. No extra CI or device control.
