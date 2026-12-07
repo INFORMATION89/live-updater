@@ -1,5 +1,9 @@
 # Live Updater — frozen MVP specification
 
+> **Prioritize information that Android doesn't already display.** — Owner-approved project motto, 2026-12-07.
+
+Evaluate each feature and default presentation by its incremental information on the intended surface. Information available only inside an app or Quick Settings can be useful in a glanceable chip; avoid equivalent native status indicators, Live Updates or redundant cards. Keep intentional details/history and explicit preferences where useful. See [INFORMATION_REVIEW.md](INFORMATION_REVIEW.md) for the planned/implemented review and pending design decisions. Existing correction gate remains in effect.
+
 Status: design freeze, 2026-12-04. Android 16+ (minSdk 36), app ID com.infooo.liveupdater, Kotlin, Compose Material 3 Expressive, free Apache-2.0 app, GitHub Releases, 0.1.0 Alpha after device verification. First artifact: debug APK. No network permission or runtime AI.
 
 ## Behavior

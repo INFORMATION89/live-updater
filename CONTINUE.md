@@ -21,3 +21,6 @@ The earlier pre-implementation notes above are historical. Implementation exists
 
 ## Pending charging presentation correction — 2026-12-07
 Owner approved omitting explicit battery percentage by default from the expanded charging Live Update card because it duplicates information already visible on their Pixel charging screen. Added LU-11 to KNOWN_ISSUES.md and updated PLAN.md. Preserve internal battery readings, existing percentage pill preference and full-charge dismissal; optional card percentage and exact layout to be reviewed. This is a documentation-only decision, not authorization to resume code, device control or CI. Include LU-11 in the consolidated design and test review before implementing.
+
+## Product motto and review — 2026-12-07
+Owner approved motto: Prioritize information that Android doesn't already display. INFORMATION_REVIEW.md reviews implementation head 19cc19c and planned integrations. LU-12 added to pending correction list; LU-11 retained. Preserve native skip and primary wattage, review redundant fallback, default presentation, suppression lifecycle and direct source tap with owner. Proposed changes do not override previously approved fallback behavior until approved. Main docs only; incorporate before resuming approved work on draft PR #1. No code, build, device control or CI.

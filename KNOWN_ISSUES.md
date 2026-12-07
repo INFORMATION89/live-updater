@@ -19,6 +19,8 @@ Status: **design approval required; implementation paused.** Owner device report
 
 | LU-11 | Owner request 2026-12-07: the charging Live Update card should not show battery percentage by default; on their Google Pixel it is already shown above the charging port. Pending design correction; not a new device failure. | Default expanded notification card omits explicit percentage text, prioritizes available wattage and estimated time; retain percentage pill option and necessary internal battery readings/full-charge dismissal. Card percentage optional, exact setting and native progress representation subject to design review. Verify default and opt-in states, unavailable readings, Pixel charging screen and native SystemUI constraints; no fabricated readings or custom notification layout. |
 
+| LU-12 | Owner motto 2026-12-07: prioritize information Android does not already display. Static review finds charging percent repetition (LU-11), generic normal-notification fallback that can repeat source shade content, and native-skip rejection conflated with terminal state (A02). See [INFORMATION_REVIEW.md](INFORMATION_REVIEW.md). | Approve surface-aware information hierarchy and fallback policy; test native source promotion/request/transition, source retention, conditional non-native progress/timers, meaningful charging readings, dashboard-only alternative where appropriate, privacy and user overrides. No duplicate default cards when no additional value; no fabricated history. Pending design approval. |
+
 Additional observed discrepancy: charging notification showed 74%, 5.5 W, 56 min while system showed 74%, full in 44 min. Check sample time, OS computeChargeTimeRemaining(), rounding/staleness and estimate source; OS estimates can change; do not promise identical system text or invent ETA. Net battery power is not charger input power.
 
 ## Design decisions to approve before implementation
@@ -29,6 +31,7 @@ Additional observed discrepancy: charging notification showed 74%, 5.5 W, 56 min
 - Developer Lab: one card per activity, shared native components, meaningful sliders/inputs/action groups, global scenario runner, clear diagnostic states and explicit stop/reset. Approve structure and mockup/wireframe, test lifetime and safety timeout before code.
 - Expressive baseline: owner approves supported library/toolchain path or explicitly scoped temporary fallback; no custom replica or unsupported APIs.
 - Charging Live Update card (LU-11): default omit explicit battery percentage; decide compact wattage/ETA layout, optional percentage preference and supported native progress representation. Keep in-app card treatment separate from native notification design.
+- Information-first review (LU-12): approve surface-specific defaults, conditional regular notification fallback, direct source tap and dashboard details; maintain existing native skip and owner controls.
 - Home/Settings/History/Lab: review consistent theme, iconography, component choices, spacing, states, accessibility and light/dark previews. No UI implementation before owner approves; owner may add comments per design decision.
 
 ## Consolidated verification (one matrix, not repeated quick fixes)

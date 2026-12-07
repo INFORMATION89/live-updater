@@ -84,3 +84,6 @@ Owner approved momentary mode, five seconds. The feature is opt-in and off by de
 - Validate official icon reuse, localized EN/ES labels, no extra permissions or ADB control, no extra idle polling, original system notifications unchanged. Record supported source types and unavailable signals rather than promising universal coverage.
 
 Status: approved product behavior; API/source compatibility, visual design and implementation not verified. Follow the existing correction/design/test approval gate before coding; not an MVP/Alpha blocker. Charging threshold alternatives and persistent Developer Status mode remain undecided follow-ups.
+
+## Information-first priority review (2026-12-07)
+Owner motto: **Prioritize information that Android doesn't already display.** See INFORMATION_REVIEW.md for every integration disposition. Pomo Cat and headphones remain high-value research targets where their data is missing from the intended chip surface; Transit/Uber/Uber Eats conditional on current native coverage; generic transfers preferred over unnecessary dedicated adapters. Exclude native duplicates. Developer Status remains opt-in momentary five seconds, not a persistent connection indicator. No new implementation scope or compatibility claims.
