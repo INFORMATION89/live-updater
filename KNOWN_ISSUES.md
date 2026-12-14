@@ -1,19 +1,19 @@
 # Issue dispositions
 
-Consolidates the 2026-12-05 device review (LU) and source audit (A, D); the original texts are in git history (`KNOWN_ISSUES.md` and `AUDIT.md` before 2026-12-14). Code evidence is commit `3254300`.
+Consolidates the 2026-12-05 device review (LU) and source audit (A, D); the original texts are in git history (`KNOWN_ISSUES.md` and `AUDIT.md` before 2026-12-14). Code evidence is commit `073a7a1`.
 
-Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (27 tests). **EMU** = `DeviceTest` (4 tests) or a manual run on an Android 36.1 Google APIs arm64 emulator. Neither is device evidence.
+Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `DeviceTest` (4 tests) or a manual run on an Android 36.1 Google APIs arm64 emulator. Neither is device evidence.
 
 ## Fixed and verified (JVM or emulator)
 
 | ID | Disposition | Evidence |
 |---|---|---|
-| A01 | Nothing from other apps is processed before setup is finished. | EMU runtime test |
-| A02 | Unreadable ongoing update keeps the session (presentation withdrawn after 30 s); native/secret source hides it without ending; a source that stops being ongoing ends as unknown. | JVM, EMU |
-| A04 | Clearing history keeps active dismissals; they survive reconnect and process restart. | EMU |
-| A06 | Completion/cancel wording must close its clause, without negation or partial counts, from a source no longer ongoing. EN/ES. | JVM |
+| A01 | Nothing from other apps is tracked, stored or published before setup is finished; a connected listener still reads title and text into memory and drops them. | EMU runtime test |
+| A02 | Unreadable ongoing update keeps the session (presentation withdrawn after 30 s); native/secret source hides it without ending; a source that stops being ongoing ends as unknown. The 30 s delay and that ending are tested only as a decision table, not in `Runtime`. | JVM, EMU |
+| A04 | Clearing history keeps active dismissals; they survive reconnect and a new `Runtime` over the same settings. A killed process was not tested. | EMU |
+| A06 | Completion/cancel wording must close its clause, without negation or partial counts, from a source no longer ongoing; any mention of failure or a pause leaves the outcome unknown. EN/ES, limited to the tested phrasings. | JVM |
 | A07 | Malformed and clock-time countdowns rejected. A paused timer has no remaining time and no notification. | JVM |
-| A08 | Invalid current shows unavailable at once; a missing plug value is not an unplug; unknown status neither pauses nor resumes. | JVM |
+| A08 | Invalid current shows unavailable at once; a missing plug value is not an unplug (untested, in `BatteryApi`); unknown status neither pauses nor resumes. | JVM |
 | A10 | Open History expires rows at the boundary; no background wake. Room insert, conflict, expiry, clear. | JVM, EMU |
 | A12 | Download/upload icons from the source's own wording; generic sync otherwise. History keeps one "transfer" kind. | JVM, EMU chip |
 | LU-11 | Charging card omits percentage unless chosen in Settings. | EMU |
@@ -29,13 +29,19 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (27 tests). **EMU** = `
 | A03 | Observation loss keeps the charging session and aggregates; unobserved time is excluded from duration. | Real listener loss. An unplug and replug entirely inside a gap merges into one session. |
 | A05 | Identities from before a reboot are discarded. | Reboot. Remove/repost while the process is dead cannot be observed. |
 | A09 | Missing updates are reposted on app/listener lifecycle events only, never on a timer. | OS demotion and channel changes. |
-| A11 | Failed settings reads retry, then stop processing instead of using defaults; a corrupt file returns to setup. | No test injects a read failure. |
-| A14 | Failed snapshot means "unknown", not "all gone"; snooze hides without ending; unreadable extras are missing evidence. | `SourceListener` itself has no automated test; runtime tests inject sources. |
+| A11 | Failed settings reads retry, then stop processing, also after startup, instead of using defaults; a corrupt file returns to setup. | No test injects a read failure. |
+| A14 | Failed snapshot means "unknown", not "all gone"; snoozed notifications are included in reconciliation and hidden without ending; unreadable extras are missing evidence. | `SourceListener` itself has no automated test; runtime tests inject sources. |
 | D07, D09 | Lab cards with sliders, pause/resume, real monotonic clock, timer expiry, per-activity posted/promoted flags, 15-minute timeout. | Lock screen, timeout expiry, process-death cleanup, manual swipe. |
 | LU-01 | Small icons are correct in the emulator chip. The shade shows the app's launcher bell, which is Android's app identity. | Pixel rendering. Launcher art is decision 4. |
-| LU-05, D03 | History uses the same cards and activity icons as Home. | Duplicate or zero-second Granola entries are not reproduced; no duration filter was added. Grouping is decision 2. |
+| LU-05, D03 | History uses the same cards as Home, with one icon per kind: download and upload show the generic icon because direction is not stored. | Duplicate or zero-second Granola entries are not reproduced; no duration filter was added. Grouping is decision 2. |
 | LU-09 | Native ProgressStyle unchanged; in-app Material 3 indicators stay separate. | Pixel rendering. |
 | LU-12 | Native sources are skipped, paused and unpromotable states are dashboard-only. | Per-app comparison on a real phone. |
+
+## Known limits found by review
+
+- Without notification access, charging is observed only while the app is open. An unplug and replug in between is not seen, so a dismissal can carry into the next plug-in.
+- Opening the source app now delegates the background-start permission on tap; not exercised on a device.
+- A timer's expiry job does not advance in deep sleep, so a chronometer can briefly run below zero after wake.
 
 ## Unresolved
 

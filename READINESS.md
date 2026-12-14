@@ -82,13 +82,15 @@ Charging
 - [ ] USB and wireless: chip and card show net watts and time remaining, no percentage; the Settings switch adds it.
 - [ ] Charge limit or pause: the update disappears silently and returns on resume. Full and unplug remove it, with one history entry.
 - [ ] Screen off and on, app closed, restart, force-stop, reboot. Compare the estimate with Android's, with times noted.
-- [ ] Dismiss the chip, clear history, reopen: it stays dismissed until the next plug-in.
+- [ ] Dismiss the chip, clear history, reopen: it stays dismissed. With notification access, it returns on the next plug-in.
 
 AirSync (LU-04)
 - [ ] While charging: baseline, start AirSync, lock, reconnect, stop. Note whether the chip is displaced or the notification removed, and whether Home shows "Update dismissed" or "Not being observed right now".
 
 Sources
 - [ ] Download and upload: update, pause, cancel, complete, two apps at once. Original notifications stay. No duplicate of a native Live Update. Outcomes in History are truthful, including wording in Spanish.
+- [ ] Tap a transfer card, then "Open source app": the source opens.
+- [ ] Snooze a source notification, change a setting, unsnooze: one session, no history entry.
 - [ ] Pomo Cat focus, break, pause, reset, phase change. Google Clock is skipped.
 - [ ] Turn notification access off and on during a transfer: one session, no duplicate.
 
