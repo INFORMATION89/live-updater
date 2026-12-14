@@ -119,3 +119,6 @@ References: https://developer.android.com/develop/ui/compose/graphics/images/mat
 
 ## 9. Mandatory engineering review
 The final review also checks every rule R01–R14 in [RULES.md](RULES.md). Include a compact compliance checklist with evidence and owner-approved exceptions, if any. Unresolved violations block a completion claim; unrun physical device checks remain explicitly pending. Prefer existing compiler/lint/test checks; do not invent a custom framework to enforce rules. No extra full CI without approval.
+
+## 10. Superseding owner notification policy (2026-12-07)
+Apply PLAN.md Live Updates-only decision and LU-13 in place of earlier ordinary-notification fallback examples. No intentionally unpromoted alerts or notifications; dashboard-only when eligibility/permission is known unavailable. Native requested promotion may still be demoted by OS; test supported reconciliation, no polling/repost loop. Charging pause cancels only presentation, keeps observed session, no false terminal write; resume if verified and not suppressed. Verify real source notifications untouched; add focused regression to existing consolidated matrix, no new CI or device control authorization.
