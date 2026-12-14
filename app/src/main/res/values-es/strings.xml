@@ -10,7 +10,6 @@
     <string name="focus">Temporizador de concentración</string>
     <string name="break_time">Temporizador de descanso</string>
     <string name="paused">En pausa</string>
-    <string name="unavailable">No disponible</string>
     <string name="unit_watts">%1$s W</string>
     <string name="unit_volts">%1$s V</string>
     <string name="unit_temperature">%1$s °C</string>
@@ -34,7 +33,7 @@
     <string name="notifications_explanation">Permite las notificaciones de Live Updater para ver las actualizaciones fuera de la app.</string>
     <string name="notification_settings">Ajustes de notificaciones</string>
     <string name="promotion_allowed">Android puede destacar las actualizaciones elegibles.</string>
-    <string name="promotion_explanation">Android puede mostrar notificaciones normales cuando las actualizaciones en vivo están desactivadas.</string>
+    <string name="promotion_explanation">Las actualizaciones en vivo están desactivadas para esta app, así que las actividades solo aparecen aquí.</string>
     <string name="promotion_settings">Ajustes de actualizaciones en vivo</string>
     <string name="charging_recovery">El seguimiento de carga funciona mientras Live Updater está abierto o Android mantiene conectado su receptor de notificaciones. Vuelve a abrir la app para reanudarlo después de una detención forzada.</string>
     <string name="no_activities">Sin actividades activas</string>
@@ -65,4 +64,9 @@
     <string name="open_source">Abrir app de origen</string>
     <string name="storage_issue">No se pudieron guardar algunos cambios locales.</string>
     <string name="source_unavailable">La app de origen no está disponible.</string>
+    <string name="card_percent">Mostrar el porcentaje de batería en la tarjeta de carga</string>
+    <string name="dashboard_only">Solo se muestra en la app. Las actualizaciones en vivo de Android no están disponibles.</string>
+    <string name="waiting_source">Esperando a la app de origen</string>
+    <string name="waiting_observation">No se está observando ahora</string>
+    <string name="settings_unreadable">No se pudieron leer los ajustes guardados. Cierra y vuelve a abrir la app.</string>
 </resources>

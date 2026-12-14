@@ -9,6 +9,7 @@ import android.service.notification.StatusBarNotification
 import com.infooo.liveupdater.LiveUpdater
 import com.infooo.liveupdater.providers.progress.MAX_FIELD_LENGTH
 import com.infooo.liveupdater.providers.progress.Snapshot
+import com.infooo.liveupdater.ui.dismissLab
 import java.security.MessageDigest
 import java.util.HexFormat
 
@@ -41,9 +42,15 @@ class SourceListener : NotificationListenerService() {
         runtime.disconnect()
     }
 
-    private fun snapshot(): List<Source> = if (connected) {
-        activeNotifications.orEmpty().mapNotNull(::source)
-    } else emptyList()
+    private fun snapshot(): List<Source>? {
+        if (!connected) return null
+        // Null or a failed read means "unknown", never "every source disappeared".
+        return try {
+            activeNotifications?.mapNotNull(::source)
+        } catch (_: SecurityException) {
+            null
+        }
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (connected) source(sbn)?.let(runtime::sourceChanged)
@@ -52,10 +59,14 @@ class SourceListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
         if (!connected || sbn.user != Process.myUserHandle()) return
         if (sbn.packageName == packageName) {
-            if (reason == REASON_CANCEL || reason == REASON_CANCEL_ALL) sbn.tag?.let(runtime::dismiss)
+            if (reason == REASON_CANCEL || reason == REASON_CANCEL_ALL) sbn.tag?.let(::dismissOwn)
         } else {
-            runtime.sourceRemoved(digest(sbn.key), sbn.postTime)
+            runtime.sourceRemoved(digest(sbn.key), sbn.postTime, snoozed = reason == REASON_SNOOZED)
         }
+    }
+
+    private fun dismissOwn(tag: String) {
+        if (!dismissLab(tag)) runtime.dismiss(tag)
     }
 
     private fun source(sbn: StatusBarNotification): Source? {
@@ -85,7 +96,8 @@ class SourceListener : NotificationListenerService() {
                 postedAtWall = sbn.postTime,
             )
         } catch (_: BadParcelableException) {
-            Snapshot(packageName = sbn.packageName, privateSource = true)
+            // Unreadable extras are missing evidence, not an instruction to hide or end.
+            Snapshot(packageName = sbn.packageName, ongoing = sbn.isOngoing)
         }
         return Source(key, snapshot, sbn.postTime, notification.contentIntent)
     }

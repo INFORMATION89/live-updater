@@ -62,16 +62,24 @@ internal class BatteryApi(
             ticker = null
             battery = null
             signature = null
-            charging.reset()
         }
+    }
+
+    /** Drops measurements when the user turns charging off; observation loss keeps them. */
+    fun reset() {
+        setRunning(false)
+        charging.reset()
     }
 
     private fun update() {
         ticker?.cancel()
         ticker = null
         val intent = battery ?: return
-        val plug = when (intent.int(BatteryManager.EXTRA_PLUGGED)) {
-            0, Int.MIN_VALUE -> null
+        val plugged = intent.int(BatteryManager.EXTRA_PLUGGED)
+        // A missing extra is not evidence of an unplug.
+        if (plugged == Int.MIN_VALUE) return
+        val plug = when (plugged) {
+            0 -> null
             BatteryManager.BATTERY_PLUGGED_AC -> Plug.AC
             BatteryManager.BATTERY_PLUGGED_USB -> Plug.USB
             BatteryManager.BATTERY_PLUGGED_WIRELESS -> Plug.WIRELESS
@@ -80,13 +88,17 @@ internal class BatteryApi(
         }
         val status = intent.int(BatteryManager.EXTRA_STATUS)
         val active = plug != null && status != BatteryManager.BATTERY_STATUS_FULL
-        val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING
+        val isCharging = when (status) {
+            BatteryManager.BATTERY_STATUS_CHARGING -> true
+            Int.MIN_VALUE, BatteryManager.BATTERY_STATUS_UNKNOWN -> null
+            else -> false
+        }
         val sample = Sample(
             SystemClock.elapsedRealtime(), intent.int(BatteryManager.EXTRA_LEVEL),
             intent.int(BatteryManager.EXTRA_SCALE), intent.int(BatteryManager.EXTRA_VOLTAGE),
             intent.int(BatteryManager.EXTRA_TEMPERATURE),
-            if (active && isCharging) manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) else Int.MIN_VALUE,
-            if (active && isCharging) manager.computeChargeTimeRemaining() else -1L,
+            if (active && isCharging == true) manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) else Int.MIN_VALUE,
+            if (active && isCharging == true) manager.computeChargeTimeRemaining() else -1L,
             plug, isCharging, status == BatteryManager.BATTERY_STATUS_FULL, power.isInteractive,
         )
         if (active) samples++

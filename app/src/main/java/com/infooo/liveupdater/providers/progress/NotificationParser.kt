@@ -1,5 +1,6 @@
 package com.infooo.liveupdater.providers.progress
 
+import com.infooo.liveupdater.core.Operation
 import com.infooo.liveupdater.core.Outcome
 import com.infooo.liveupdater.core.Reading
 import com.infooo.liveupdater.providers.timers.isTimer
@@ -13,9 +14,24 @@ private val operation = Regex(
     """\b(download(?:ing|s)?|upload(?:ing|s)?|transferr?ing|transfer|back(?:ing)? up|backup|install(?:ing|ation)?|export(?:ing)?|descarg(?:a|ando)|sub(?:ida|iendo)|transf(?:erencia|iriendo)|copia de seguridad|instal(?:ación|ando)|export(?:ación|ando))\b""",
 )
 private val pause = Regex("""\b(paused|on hold|pausad[oa]|en pausa)\b""")
-private val cancel = Regex("""\b(cancel(?:l)?ed|cancelad[oa])\b""")
-private val complete = Regex("""\b(complete[d]?|finished|completad[oa]|finalizad[oa])\b""")
 private val reset = Regex("""\b(timer reset|temporizador reiniciado)\b""")
+private val download = Regex("""\b(download(?:ing|s)?|descarg(?:a|ando))\b""")
+private val upload = Regex("""\b(upload(?:ing|s)?|sub(?:ida|iendo))\b""")
+
+// Terminal wording must close its clause: "complete in 5 minutes" or "not complete" are not outcomes.
+private const val CLAUSE_END = """(?:\s+(?:successfully|correctamente|con éxito))?\s*(?=$|[.!✓✔:,]|\s[-–—·|])"""
+private val completed = Regex(
+    """(?<![\p{L}-])(?:complete|completed|finished|completad[oa]|completa|finalizad[oa]|terminad[oa])(?!\p{L})$CLAUSE_END""" +
+        """|^se (?:completó|ha completado|finalizó)(?!\p{L})""",
+)
+private val canceled = Regex(
+    """(?<![\p{L}-])(?:canceled|cancelled|cancelad[oa])(?!\p{L})$CLAUSE_END|^se (?:canceló|ha cancelado)(?!\p{L})""",
+)
+private val negation = Regex(
+    """(?<!\p{L})(?:not|no|never|isn['’]t|hasn['’]t|wasn['’]t|couldn['’]t|almost|nearly|will|when|until|sin|casi|aún|todavía|cuando|nunca)(?!\p{L})""",
+)
+private val partialCount = Regex("""(?<!\d)(\d+)\s*(?:of|de|/)\s*(\d+)(?!\d)""")
+
 private val percent = Regex("""(?<![\p{N}.,+-])(100|[1-9]?\d)\s*%(?!\p{N})""")
 
 data class Snapshot(
@@ -38,39 +54,62 @@ data class Snapshot(
 sealed interface Parsed {
     data class Active(val reading: Reading, val reset: Boolean = false) : Parsed
     data class Finished(val outcome: Outcome) : Parsed
+    /** The source presents itself or forbids mirroring; this is not the end of the activity. */
+    data object Yield : Parsed
+    /** No usable evidence in this update; says nothing about whether the activity ended. */
     data object Reject : Parsed
 }
 
 class NotificationParser(private val ownPackage: String) {
     fun parse(source: Snapshot, wall: Long, elapsed: Long, excluded: Boolean = false): Parsed {
-        if (source.packageName == ownPackage || source.groupSummary || source.native || excluded ||
-            source.privateSource || source.category in ignoredCategories
-        ) return Parsed.Reject
+        if (source.packageName == ownPackage || source.groupSummary || excluded) return Parsed.Reject
+        if (source.native || source.privateSource) return Parsed.Yield
+        if (source.category in ignoredCategories) return Parsed.Reject
         val title = source.title.take(MAX_FIELD_LENGTH).lowercase()
         val message = source.text.take(MAX_FIELD_LENGTH).lowercase()
         val text = "$title $message"
         if (ignoredSubject.containsMatchIn(text)) return Parsed.Reject
         val paused = pause.containsMatchIn(title) || pause.containsMatchIn(message)
         if (isTimer(text)) {
-            if (cancel.containsMatchIn(title) || cancel.matches(message.trim())) return Parsed.Finished(Outcome.CANCELED)
-            if (complete.containsMatchIn(title) || complete.matches(message.trim())) return Parsed.Finished(Outcome.COMPLETED)
+            terminal(source, title, message)?.let { return Parsed.Finished(it) }
             val timer = parseTimer(text, wall, elapsed, source.countdown, source.whenMs, paused, source.postedAtWall)
             return if (timer != null && source.ongoing) Parsed.Active(timer, reset.containsMatchIn(title)) else Parsed.Reject
         }
         val structured = source.indeterminate || (source.value != null && source.max != null)
         if (!operation.containsMatchIn(text) && !(structured && source.category == "progress")) return Parsed.Reject
-        if (cancel.containsMatchIn(title) || cancel.matches(message.trim())) return Parsed.Finished(Outcome.CANCELED)
-        if (complete.containsMatchIn(title) || complete.matches(message.trim())) return Parsed.Finished(Outcome.COMPLETED)
+        terminal(source, title, message)?.let { return Parsed.Finished(it) }
         if (!source.ongoing) return Parsed.Reject
-        if (source.indeterminate) return Parsed.Active(Reading.Progress(null, paused))
+        val direction = when {
+            download.containsMatchIn(text) -> Operation.DOWNLOAD
+            upload.containsMatchIn(text) -> Operation.UPLOAD
+            else -> Operation.OTHER
+        }
+        if (source.indeterminate) return Parsed.Active(Reading.Progress(null, paused, direction))
         if (source.max != null || source.value != null) {
             val max = source.max ?: return Parsed.Reject
             val value = source.value ?: return Parsed.Reject
             if (max <= 0 || value !in 0..max) return Parsed.Reject
-            return Parsed.Active(Reading.Progress((value.toLong() * PERCENT_MAX / max).toInt(), paused))
+            return Parsed.Active(Reading.Progress((value.toLong() * PERCENT_MAX / max).toInt(), paused, direction))
         }
         val values = percent.findAll(text).map { it.groupValues[1].toInt() }.distinct().take(2).toList()
         val value = values.singleOrNull() ?: return Parsed.Reject
-        return Parsed.Active(Reading.Progress(value, paused))
+        return Parsed.Active(Reading.Progress(value, paused, direction))
     }
+
+    private fun terminal(source: Snapshot, title: String, message: String): Outcome? {
+        val full = source.max != null && source.max > 0 && source.value == source.max
+        // A source still reporting an ongoing operation has not finished it.
+        if (source.ongoing && !full) return null
+        val fields = listOf(title.trim(), message.trim())
+        if (fields.any { unfinished(it) }) return null
+        return when {
+            fields.any { canceled.containsMatchIn(it) && !negation.containsMatchIn(it) } -> Outcome.CANCELED
+            fields.any { completed.containsMatchIn(it) && !negation.containsMatchIn(it) } -> Outcome.COMPLETED
+            else -> null
+        }
+    }
+
+    private fun unfinished(field: String): Boolean =
+        percent.findAll(field).any { it.groupValues[1].toInt() < PERCENT_MAX } ||
+            partialCount.findAll(field).any { it.groupValues[1] != it.groupValues[2] }
 }

@@ -46,6 +46,7 @@ class FixturesTest {
             val result = parser.parse(snapshot, wall, 0, source.bool("excluded"))
             when (expect.string("kind")) {
                 "reject" -> assertEquals(id, Parsed.Reject, result)
+                "yield" -> assertEquals(id, Parsed.Yield, result)
                 "progress" -> {
                     val reading = (result as Parsed.Active).reading as Reading.Progress
                     assertEquals(id, expect.int("percent"), reading.percent)
@@ -76,7 +77,7 @@ class FixturesTest {
                     "userDismissDerived" -> state.reducer.dismiss(state.sessions.getValue(key).generation)
                     "reconcile" -> {
                         val old = state.sessions.getValue(key)
-                        state.reducer.suspendMatching { it.key == key }
+                        state.reducer.lose { it.key == key }
                         state.reducer.accept(ProviderEvent.Observed(old.observation),
                             Identity(old.generation, old.startedWall, old.suppressed))
                     }

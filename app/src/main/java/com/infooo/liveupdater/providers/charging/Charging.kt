@@ -23,7 +23,8 @@ data class Sample(
     val current: Int,
     val eta: Long,
     val plug: Plug?,
-    val charging: Boolean,
+    /** Null when Android reports no usable battery status. */
+    val charging: Boolean?,
     val full: Boolean,
     val interactive: Boolean,
 ) {
@@ -32,10 +33,10 @@ data class Sample(
     } else null
     val voltageMv: Int? get() = voltage.takeIf { it in MIN_MV..MAX_MV }
     val watts: Double? get() = voltageMv?.let { mv ->
-        if (charging && current in 1..MAX_CURRENT_UA) current.toDouble() * mv / MICROWATTS_SCALE else null
+        if (charging == true && current in 1..MAX_CURRENT_UA) current.toDouble() * mv / MICROWATTS_SCALE else null
     }
-    val etaMs: Long? get() = eta.takeIf { charging && it in 1..MAX_ETA_MS }
-    val interval: Long get() = if (interactive && charging) INTERACTIVE_MS else SLEEP_MS
+    val etaMs: Long? get() = eta.takeIf { charging == true && it in 1..MAX_ETA_MS }
+    val interval: Long get() = if (interactive && charging != false) INTERACTIVE_MS else SLEEP_MS
 }
 
 class Charging(private val packageName: String, private val label: String) {
@@ -74,10 +75,12 @@ class Charging(private val packageName: String, private val label: String) {
         }
         lastSample = sample
         val reading = Reading.Charging(
-            sample.percent, smoothed.takeIf { sample.charging && sample.current > 0 }, sample.voltageMv,
+            sample.percent, smoothed.takeIf { watts != null }, sample.voltageMv,
             sample.temperature.takeIf { it in MIN_TEMP_TENTHS..MAX_TEMP_TENTHS },
             sample.etaMs, sample.plug, sample.interactive,
-            if (measuredMs > 0) integrated / measuredMs else null, peak, !sample.charging,
+            if (measuredMs > 0) integrated / measuredMs else null, peak,
+            // Unknown status neither pauses nor resumes; a session needs a first known status.
+            sample.charging?.not() ?: lastReading?.paused ?: return null,
         )
         lastReading = reading
         return ProviderEvent.Observed(Observation(KEY, packageName, label, reading))

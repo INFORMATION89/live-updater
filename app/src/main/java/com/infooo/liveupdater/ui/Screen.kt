@@ -31,11 +31,10 @@ import com.infooo.liveupdater.Runtime
 import com.infooo.liveupdater.core.*
 import com.infooo.liveupdater.data.HistoryEntry
 import com.infooo.liveupdater.data.Options
+import com.infooo.liveupdater.notifications.icon
 import com.infooo.liveupdater.notifications.title
 import java.text.NumberFormat
 
-internal val spacing = 16.dp
-internal val relatedSpacing = 8.dp
 private val identitySize = 32.dp
 private val contentWidth = 720.dp
 
@@ -56,7 +55,6 @@ internal fun LiveUpdaterScreen(
     promotionSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val ready by runtime.ready.collectAsStateWithLifecycle()
     val options by runtime.options.collectAsStateWithLifecycle()
     val access by runtime.access.collectAsStateWithLifecycle()
@@ -69,7 +67,9 @@ internal fun LiveUpdaterScreen(
     var lab by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ready, destination) {
         if (ready && destination != null) {
-            if (!runtime.launchSource(destination)) {
+            if (destination.startsWith(LAB_TAG_PREFIX)) {
+                lab = true
+            } else if (!runtime.launchSource(destination)) {
                 tab = Tab.HOME
                 detail = destination
             }
@@ -79,7 +79,7 @@ internal fun LiveUpdaterScreen(
     LaunchedEffect(tab) { if (tab == Tab.HISTORY) runtime.pruneHistory() }
     val history = if (tab == Tab.HISTORY) runtime.history.collectAsStateWithLifecycle(emptyList()).value else emptyList()
     BackHandler(apps || lab) { apps = false; lab = false }
-    MaterialTheme(colorScheme = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)) {
+    LiveUpdaterTheme {
         Scaffold(
             topBar = {
                 TopAppBar(title = {
@@ -114,7 +114,10 @@ internal fun LiveUpdaterScreen(
                     verticalArrangement = Arrangement.spacedBy(spacing),
                 ) {
                     if (!ready) {
-                        item { CircularProgressIndicator() }
+                        item {
+                            if (storageIssue) Text(stringResource(R.string.settings_unreadable), color = MaterialTheme.colorScheme.error)
+                            else CircularProgressIndicator()
+                        }
                     } else if (!options.setupDone) {
                         item { Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge) }
                         permissions(access, listenerSettings, notificationSettings, promotionSettings)
@@ -134,12 +137,20 @@ internal fun LiveUpdaterScreen(
                                 if (sessions.isEmpty()) item { Text(stringResource(R.string.no_activities)) }
                                 items(sessions.values.toList(), key = { it.generation }) { session ->
                                     val observation = session.observation
-                                    Card(onClick = { detail = session.generation }, modifier = Modifier.fillMaxWidth()) {
-                                        Column(Modifier.padding(spacing), verticalArrangement = Arrangement.spacedBy(relatedSpacing)) {
-                                            Text(stringResource(observation.reading.kind.title()), style = MaterialTheme.typography.titleMedium)
-                                            if (observation.reading.kind != Kind.CHARGING) Text(observation.label)
-                                            ReadingContent(observation.reading)
-                                            if (session.suppressed) Text(stringResource(R.string.dismissed))
+                                    ActivityCard(
+                                        observation.reading.icon(),
+                                        stringResource(observation.reading.kind.title()),
+                                        onClick = { detail = session.generation },
+                                    ) {
+                                        if (observation.reading.kind != Kind.CHARGING) Text(observation.label)
+                                        ReadingContent(observation.reading)
+                                        // Say why there is no Live Update; never imply that Android shows one.
+                                        when {
+                                            session.suppressed -> Text(stringResource(R.string.dismissed))
+                                            session.lostAt != null -> Text(stringResource(R.string.waiting_observation))
+                                            session.held -> Text(stringResource(R.string.waiting_source))
+                                            !access.notifications || !access.promotion ->
+                                                Text(stringResource(R.string.dashboard_only))
                                         }
                                     }
                                 }
@@ -160,6 +171,11 @@ internal fun LiveUpdaterScreen(
                                     }
                                 }
                                 item { PillOptions(options.pill) { runtime.save { setPill(it) } } }
+                                item {
+                                    SettingSwitch(stringResource(R.string.card_percent), options.cardPercent) {
+                                        runtime.save { setCardPercent(it) }
+                                    }
+                                }
                                 item {
                                     OutlinedButton(onClick = { apps = true }) { Text(stringResource(R.string.detected_apps)) }
                                 }
@@ -310,7 +326,13 @@ private fun ReadingContent(reading: Reading, detailed: Boolean = false) {
                 val color = MaterialTheme.colorScheme.onSurface.toArgb()
                 val size = MaterialTheme.typography.bodyLarge.fontSize.value
                 AndroidView(
-                    factory = { ctx -> android.widget.Chronometer(ctx).apply { isCountDown = true } },
+                    factory = { ctx ->
+                        android.widget.Chronometer(ctx).apply {
+                            isCountDown = true
+                            typeface = ctx.resources.getFont(R.font.google_sans_flex)
+                            fontVariationSettings = "'wght' 400"
+                        }
+                    },
                     update = {
                         it.base = deadline
                         it.setTextColor(color)
@@ -322,9 +344,10 @@ private fun ReadingContent(reading: Reading, detailed: Boolean = false) {
             }
         }
         is Reading.Charging -> {
-            Text(reading.percent?.let { percentText(it) } ?: stringResource(R.string.unavailable))
             Text(reading.watts?.let { stringResource(R.string.unit_watts, number(it)) } ?: stringResource(R.string.power_unavailable))
+            reading.etaMs?.let { Text(stringResource(R.string.eta_reading, (it + MINUTE_MS - 1) / MINUTE_MS)) }
             if (detailed) {
+                reading.percent?.let { Text(percentText(it)) }
                 Text(stringResource(when (reading.plug) {
                     Plug.AC -> R.string.plug_ac
                     Plug.USB -> R.string.plug_usb
@@ -334,7 +357,6 @@ private fun ReadingContent(reading: Reading, detailed: Boolean = false) {
                 }))
                 reading.voltageMv?.let { Text(stringResource(R.string.unit_volts, number(it / 1000.0))) }
                 reading.temperatureTenths?.let { Text(stringResource(R.string.unit_temperature, number(it / 10.0))) }
-                reading.etaMs?.let { Text(stringResource(R.string.eta_reading, (it + MINUTE_MS - 1) / MINUTE_MS)) }
             }
         }
     }
@@ -348,18 +370,13 @@ private fun HistoryRow(entry: HistoryEntry) {
         Outcome.CANCELED -> R.string.canceled
         Outcome.ENDED_UNKNOWN -> R.string.unknown
     }
-    ListItem(
-        headlineContent = { Text(stringResource(kind.title())) },
-        supportingContent = {
-            Column {
-                Text(entry.appLabel)
-                Text(stringResource(outcome))
-                Text(stringResource(R.string.duration, entry.durationMs / MINUTE_MS, entry.durationMs / SECOND_MS % 60))
-                entry.averageWatts?.let { Text(stringResource(R.string.average, number(it))) }
-                entry.peakWatts?.let { Text(stringResource(R.string.peak, number(it))) }
-            }
-        },
-    )
+    ActivityCard(kind.icon(), stringResource(kind.title())) {
+        Text(entry.appLabel)
+        Text(stringResource(outcome))
+        Text(stringResource(R.string.duration, entry.durationMs / MINUTE_MS, entry.durationMs / SECOND_MS % 60))
+        entry.averageWatts?.let { Text(stringResource(R.string.average, number(it))) }
+        entry.peakWatts?.let { Text(stringResource(R.string.peak, number(it))) }
+    }
 }
 
 @Composable

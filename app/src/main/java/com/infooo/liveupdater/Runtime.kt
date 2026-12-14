@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.*
 private const val MAX_ACTIVE = 128
 private const val HISTORY_BUFFER = 256
 private const val DEADLINE_JITTER_MS = 500L
+// How long an unreadable but still ongoing source keeps its last presentation.
+private const val STALE_GRACE_MS = 30 * SECOND_MS
 
 data class Access(val listener: Boolean = false, val connected: Boolean = false,
                   val notifications: Boolean = false, val promotion: Boolean = false)
@@ -34,6 +36,10 @@ internal class Runtime(
     private val context: Context,
     val settings: PreferenceStore,
     private val historyDao: HistoryDao,
+    private val listenerGranted: () -> Boolean = {
+        context.getSystemService(NotificationManager::class.java)
+            .isNotificationListenerAccessGranted(ComponentName(context, SourceListener::class.java))
+    },
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableAccess = MutableStateFlow(Access())
@@ -45,14 +51,13 @@ internal class Runtime(
     private val mutableStorageIssue = MutableStateFlow(false)
     val storageIssue = mutableStorageIssue.asStateFlow()
     private val cutoff = MutableStateFlow(historyCutoff(System.currentTimeMillis()))
-    val history = combine(historyDao.observe(), cutoff) { entries, oldest ->
-        entries.filter { it.endedAtMs > oldest }
-    }
+    // The cutoff tick re-evaluates retention after a wall clock change.
+    val history = combine(historyDao.observe(), cutoff) { entries, _ -> entries }
+        .retained(System::currentTimeMillis)
 
     private val historyOps = Channel<suspend () -> Unit>(HISTORY_BUFFER)
     private val metadata = MutableStateFlow<Map<String, Identity>>(emptyMap())
     private val detected = MutableStateFlow<Set<String>>(emptySet())
-    private val manager = context.getSystemService(NotificationManager::class.java)
     private val publisher = Publisher(context)
     private val presentation = Presentation(scope, SystemClock::elapsedRealtime, publisher)
     private val reducer = Reducer(SystemClock::elapsedRealtime, System::currentTimeMillis,
@@ -66,7 +71,8 @@ internal class Runtime(
     private val deadlines = mutableMapOf<String, Job>()
     private val timerTimes = mutableMapOf<String, Long>()
     private val sourcePosts = mutableMapOf<String, Long>()
-    private var sourceSnapshot: (() -> List<Source>)? = null
+    private val staleJobs = mutableMapOf<String, Job>()
+    private var sourceSnapshot: (() -> List<Source>?)? = null
     private var foreground = false
     private var watchingTime = false
     private var reconciling = false
@@ -91,28 +97,37 @@ internal class Runtime(
         }
         scope.launch {
             // Snapshot startup identities before accepting any callbacks or canceling owned notifications.
-            metadata.value = settings.restore(settings.data.first()).filterValues {
-                it.startedWall > System.currentTimeMillis() - RETENTION_MS
+            try {
+                start()
+            } catch (_: IOException) {
+                // Without readable settings there is no verified consent, so nothing is processed.
+                mutableStorageIssue.value = true
             }
-            for (tag in earlyDismissals) applyDismissal(tag)
-            earlyDismissals.clear()
-            scope.launch { metadata.collect { records -> persist { saveIdentities(records) } } }
-            scope.launch {
-                detected.collect { packages ->
-                    if (packages.isNotEmpty()) persist { detect(packages) }
-                }
+        }
+    }
+
+    private suspend fun start() {
+        metadata.value = settings.restore(settings.data.first()).filterValues {
+            it.startedWall > System.currentTimeMillis() - RETENTION_MS
+        }
+        for (tag in earlyDismissals) applyDismissal(tag)
+        earlyDismissals.clear()
+        scope.launch { metadata.collect { records -> persist { saveIdentities(records) } } }
+        scope.launch {
+            detected.collect { packages ->
+                if (packages.isNotEmpty()) persist { detect(packages) }
             }
-            settings.options.collect { next ->
-                val previous = options.value
-                mutableOptions.value = next
-                if (!ready.value) {
-                    mutableReady.value = true
-                    refresh()
-                    pruneHistory()
-                    publisher.reconcile(sessions.value.values.filterNot { it.suppressed }.map { it.generation }.toSet())
-                } else {
-                    applyPreferences(previous, next)
-                }
+        }
+        settings.options.collect { next ->
+            val previous = options.value
+            mutableOptions.value = next
+            if (!ready.value) {
+                mutableReady.value = true
+                publisher.reconcile(presentableTags())
+                refresh()
+                pruneHistory()
+            } else {
+                applyPreferences(previous, next)
             }
         }
     }
@@ -142,10 +157,8 @@ internal class Runtime(
         val next = Access(granted, granted && sourceSnapshot != null, publisher.canPost(), publisher.canPromote())
         mutableAccess.value = next
         if (!next.listener) {
-            reducer.endMatching { it.reading.kind != Kind.CHARGING }
+            forget { it.reading.kind != Kind.CHARGING }
             metadata.value = metadata.value.filterKeys { it == Charging.KEY }
-            sourceIntents.clear()
-            removeDeadlines()
         } else if (next.connected && !previous.connected) {
             reconcileSources()
         }
@@ -157,21 +170,38 @@ internal class Runtime(
         }
         monitorBattery()
         render(force = previous.notifications != next.notifications || previous.promotion != next.promotion)
+        // Event-driven repair of an update Android no longer lists; dismissed sessions are never presentable.
+        presentation.restoreMissing()
     }
 
     private fun monitorBattery() {
         if (!options.value.setupDone || Kind.CHARGING !in options.value.enabled) {
-            battery.setRunning(false)
-            reducer.endMatching { it.reading.kind == Kind.CHARGING }
+            battery.reset()
+            forget { it.reading.kind == Kind.CHARGING }
             metadata.value -= Charging.KEY
         } else {
             val monitor = foreground || access.value.connected
+            if (!monitor) reducer.lose { it.reading.kind == Kind.CHARGING }
             battery.setRunning(monitor)
-            if (!monitor) reducer.suspendMatching { it.reading.kind == Kind.CHARGING }
         }
     }
 
-    fun connect(snapshot: () -> List<Source>) {
+    private fun forget(predicate: (Observation) -> Boolean) {
+        val keys = sessions.value.values.filter { predicate(it.observation) }.map { it.observation.key }
+        reducer.discard(predicate)
+        keys.forEach(::release)
+    }
+
+    private fun release(key: String) {
+        sourceIntents.remove(key)
+        sourcePosts.remove(key)
+        deadlines.remove(key)?.cancel()
+        timerTimes.remove(key)
+        staleJobs.remove(key)?.cancel()
+    }
+
+    /** [snapshot] returns null when Android cannot currently list notifications. */
+    fun connect(snapshot: () -> List<Source>?) {
         sourceSnapshot = snapshot
         refresh()
     }
@@ -179,18 +209,17 @@ internal class Runtime(
     fun disconnect() {
         sourceSnapshot = null
         if (!ready.value) return
-        if (listenerGranted()) reducer.suspendMatching { it.reading.kind != Kind.CHARGING }
+        reducer.lose { it.reading.kind != Kind.CHARGING }
         sourceIntents.clear()
         sourcePosts.clear()
-        removeDeadlines()
+        staleJobs.values.forEach { it.cancel() }
+        staleJobs.clear()
         refresh()
+        render()
     }
 
-    private fun listenerGranted() =
-        manager.isNotificationListenerAccessGranted(ComponentName(context, SourceListener::class.java))
-
     fun sourceChanged(source: Source) {
-        if (!ready.value || !access.value.connected) return
+        if (!ready.value || !options.value.setupDone || !access.value.connected) return
         if (!listenerGranted()) {
             refresh()
             return
@@ -198,14 +227,17 @@ internal class Runtime(
         observeSource(source)
     }
 
-    fun sourceRemoved(key: String, postTime: Long) {
+    fun sourceRemoved(key: String, postTime: Long, snoozed: Boolean = false) {
         if (!ready.value || !access.value.connected || postTime < (sourcePosts[key] ?: 0)) return
-        event(ProviderEvent.Ended(key, Outcome.ENDED_UNKNOWN))
+        if (snoozed) {
+            reducer.hold(key)
+            render()
+        } else event(ProviderEvent.Ended(key, Outcome.ENDED_UNKNOWN))
     }
 
     private fun applyPreferences(previous: Options, next: Options) {
-        if (previous.enabled != next.enabled || previous.excluded != next.excluded) {
-            reducer.endMatching { it.reading.kind !in next.enabled || it.packageName in next.excluded }
+        if (previous.enabled != next.enabled || previous.excluded != next.excluded || previous.setupDone != next.setupDone) {
+            forget { it.reading.kind != Kind.CHARGING && (it.reading.kind !in next.enabled || it.packageName in next.excluded) }
             reconcileSources()
         }
         monitorBattery()
@@ -213,18 +245,19 @@ internal class Runtime(
     }
 
     private fun reconcileSources(timeChanged: Boolean = false) {
-        if (!access.value.connected) return
-        val sources = sourceSnapshot?.invoke().orEmpty()
+        if (!options.value.setupDone || !access.value.connected) return
+        val sources = sourceSnapshot?.invoke() ?: return
         val present = sources.map { it.key }.toSet()
         reconciling = true
         reducer.endMatching { it.reading.kind != Kind.CHARGING && it.key !in present }
         metadata.value = metadata.value.filterKeys { it == Charging.KEY || it in present }
         sources.forEach { observeSource(it, timeChanged) }
         reconciling = false
-        removeDeadlines()
-        publisher.reconcile(sessions.value.values.filterNot { it.suppressed }.map { it.generation }.toSet())
+        publisher.reconcile(presentableTags())
         render()
     }
+
+    private fun presentableTags() = sessions.value.values.filter { it.presentable }.map { it.generation }.toSet()
 
     private fun observeSource(source: Source, timeChanged: Boolean = false) {
         val snapshot = source.snapshot
@@ -237,10 +270,12 @@ internal class Runtime(
                     detected.value = (setOf(snapshot.packageName) + detected.value).take(MAX_ACTIVE).toSet()
                 }
                 if (parsed.reading.kind !in options.value.enabled) {
-                    event(ProviderEvent.Ended(source.key, Outcome.ENDED_UNKNOWN))
+                    forget { it.key == source.key }
+                    render()
                     return
                 }
                 if (existing == null && sessions.value.size >= MAX_ACTIVE) return
+                staleJobs.remove(source.key)?.cancel()
                 val timer = parsed.reading as? Reading.Timer
                 val oldTimer = existing as? Reading.Timer
                 val stableDeadline = timer?.deadline != null && oldTimer?.deadline != null &&
@@ -256,7 +291,25 @@ internal class Runtime(
                 setDeadline(current, timeChanged)
             }
             is Parsed.Finished -> event(ProviderEvent.Ended(source.key, parsed.outcome))
-            Parsed.Reject -> event(ProviderEvent.Ended(source.key, Outcome.ENDED_UNKNOWN))
+            Parsed.Yield, Parsed.Reject -> when (
+                missingEvidence(existing != null, parsed == Parsed.Yield, snapshot.ongoing)
+            ) {
+                Missing.KEEP -> Unit
+                Missing.END -> event(ProviderEvent.Ended(source.key, Outcome.ENDED_UNKNOWN))
+                Missing.HOLD_NOW -> {
+                    staleJobs.remove(source.key)?.cancel()
+                    reducer.hold(source.key)
+                    if (!reconciling) render()
+                }
+                Missing.HOLD_AFTER_GRACE -> if (source.key !in staleJobs) {
+                    staleJobs[source.key] = scope.launch {
+                        delay(STALE_GRACE_MS)
+                        staleJobs.remove(source.key)
+                        reducer.hold(source.key)
+                        render()
+                    }
+                }
+            }
         }
     }
 
@@ -279,16 +332,6 @@ internal class Runtime(
         expiry.start()
     }
 
-    private fun removeDeadlines() {
-        for (key in deadlines.keys.toList()) {
-            if (key !in sessions.value) {
-                deadlines.remove(key)?.cancel()
-                timerTimes.remove(key)
-                sourceIntents.remove(key)
-            }
-        }
-    }
-
     private fun event(event: ProviderEvent) {
         when (event) {
             is ProviderEvent.Observed -> {
@@ -299,17 +342,13 @@ internal class Runtime(
             is ProviderEvent.Ended -> {
                 reducer.accept(event)
                 metadata.value -= event.key
-                sourceIntents.remove(event.key)
-                sourcePosts.remove(event.key)
-                deadlines.remove(event.key)?.cancel()
-                timerTimes.remove(event.key)
+                release(event.key)
             }
         }
         if (!reconciling) render()
     }
 
     fun dismiss(tag: String) {
-        if (tag.startsWith("lab-")) return
         if (!ready.value) {
             if (earlyDismissals.size < MAX_ACTIVE) earlyDismissals.add(tag)
             return
@@ -327,8 +366,8 @@ internal class Runtime(
 
     private fun render(force: Boolean = false) {
         if (!ready.value) return
-        presentation.render(sessions.value.values, options.value.pill,
-            access.value.notifications, access.value.promotion, force)
+        presentation.render(sessions.value.values, options.value.pill, options.value.cardPercent,
+            access.value.notifications && access.value.promotion, force)
     }
 
     fun launchSource(generation: String): Boolean {
@@ -362,11 +401,8 @@ internal class Runtime(
         packageName
     }
 
-    fun clearHistory() {
-        enqueueHistory { historyDao.clear() }
-        val retained = sessions.value.values.filterNot { it.suppressed }.map { it.observation.key }.toSet()
-        metadata.value = metadata.value.filterKeys { it in retained }
-    }
+    // Active-session identities are not history; keeping them preserves dismissals.
+    fun clearHistory() = enqueueHistory { historyDao.clear() }
 
     fun pruneHistory() {
         val oldest = historyCutoff(System.currentTimeMillis())
@@ -378,10 +414,7 @@ internal class Runtime(
         val session = terminal.session
         val observation = session.observation
         metadata.value -= observation.key
-        sourceIntents.remove(observation.key)
-        sourcePosts.remove(observation.key)
-        deadlines.remove(observation.key)?.cancel()
-        timerTimes.remove(observation.key)
+        release(observation.key)
         val now = System.currentTimeMillis()
         val battery = observation.reading as? Reading.Charging
         enqueueHistory {

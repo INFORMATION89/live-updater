@@ -9,9 +9,24 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import com.infooo.liveupdater.core.RETENTION_MS
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.transformLatest
 
 internal fun historyCutoff(wallMs: Long) = wallMs - RETENTION_MS
+
+/** Re-emits at each expiry boundary, only while collected, so an open screen never shows expired rows. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<List<HistoryEntry>>.retained(wall: () -> Long): Flow<List<HistoryEntry>> = transformLatest { entries ->
+    while (true) {
+        val now = wall()
+        val live = entries.filter { it.endedAtMs > historyCutoff(now) }
+        emit(live)
+        val oldest = live.minOfOrNull { it.endedAtMs } ?: break
+        delay(oldest - historyCutoff(now))
+    }
+}
 
 @Entity(tableName = "history")
 data class HistoryEntry(

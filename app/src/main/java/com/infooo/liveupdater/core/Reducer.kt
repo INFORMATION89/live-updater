@@ -34,7 +34,7 @@ class Reducer(
         val newActivity = explicitReset || phaseChanged || (before != null && before.kind != after.kind)
         if (newActivity) end(next.key, Outcome.ENDED_UNKNOWN)
         val identity = restored.takeUnless { newActivity }
-        val session = sessions.value[next.key]?.copy(observation = next) ?: Session(
+        val session = sessions.value[next.key]?.resume(next) ?: Session(
             observation = next,
             generation = identity?.generation ?: newGeneration(),
             startedAt = monotonic(),
@@ -42,6 +42,20 @@ class Reducer(
             suppressed = identity?.suppressed ?: false,
         )
         mutableSessions.value += next.key to session
+    }
+
+    // Time without observation is excluded from the duration instead of being assumed.
+    private fun Session.resume(next: Observation) = copy(
+        observation = next,
+        held = false,
+        lostAt = null,
+        startedAt = startedAt + (lostAt?.let { monotonic() - it } ?: 0),
+    )
+
+    /** Withdraws presentation while keeping the session: the activity has not ended. */
+    fun hold(key: String) {
+        val session = sessions.value[key] ?: return
+        mutableSessions.value += key to session.copy(held = true)
     }
 
     fun dismiss(generation: String) {
@@ -55,7 +69,7 @@ class Reducer(
         val final = if (charging == null) session else session.copy(
             observation = session.observation.copy(reading = charging),
         )
-        onTerminal(Terminal(final, outcome, (monotonic() - session.startedAt).coerceAtLeast(0)))
+        onTerminal(Terminal(final, outcome, ((session.lostAt ?: monotonic()) - session.startedAt).coerceAtLeast(0)))
     }
 
     fun endMatching(predicate: (Observation) -> Boolean) {
@@ -64,7 +78,15 @@ class Reducer(
         }
     }
 
-    fun suspendMatching(predicate: (Observation) -> Boolean) {
+    /** Observation was lost; keeps identity and measurements without claiming an outcome. */
+    fun lose(predicate: (Observation) -> Boolean) {
+        mutableSessions.value = sessions.value.mapValues { (_, session) ->
+            if (predicate(session.observation) && session.lostAt == null) session.copy(lostAt = monotonic()) else session
+        }
+    }
+
+    /** Forgets sessions the user opted out of, without writing a terminal outcome. */
+    fun discard(predicate: (Observation) -> Boolean) {
         mutableSessions.value = sessions.value.filterValues { !predicate(it.observation) }
     }
 }

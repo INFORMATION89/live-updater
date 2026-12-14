@@ -1,6 +1,9 @@
 package com.infooo.liveupdater.data
 
 import android.content.Context
+import android.provider.Settings
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -12,10 +15,19 @@ import com.infooo.liveupdater.core.Identity
 import com.infooo.liveupdater.core.Kind
 import com.infooo.liveupdater.core.Pill
 import java.io.IOException
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 
-private val Context.store by preferencesDataStore("settings")
+private val Context.store by preferencesDataStore(
+    "settings",
+    // An unreadable file falls back to "setup not done", which stops processing until consent is given again.
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
+private val cardPercent = booleanPreferencesKey("card_percent")
+private val boot = intPreferencesKey("identity_boot")
+private const val READ_RETRIES = 3L
+private const val READ_RETRY_MS = 500L
 private val providers = Kind.entries.associateWith { booleanPreferencesKey(it.name) }
 private val excluded = stringSetPreferencesKey("excluded")
 private val detected = stringSetPreferencesKey("detected")
@@ -32,12 +44,13 @@ data class Options(
     val pill: Pill = Pill.WATTS,
     val setupDone: Boolean = false,
     val askedNotifications: Boolean = false,
+    val cardPercent: Boolean = false,
 )
 
 class PreferenceStore(private val context: Context) {
-    val data = context.store.data.catch { error ->
-        if (error !is IOException) throw error
-        emit(emptyPreferences())
+    // A read failure is never replaced with defaults: that would reset choices and consent.
+    val data = context.store.data.retryWhen { error, attempt ->
+        (error is IOException && attempt < READ_RETRIES).also { if (it) delay(READ_RETRY_MS) }
     }
     val options = data.map { value ->
         Options(
@@ -47,6 +60,7 @@ class PreferenceStore(private val context: Context) {
             Pill.entries.firstOrNull { it.name == value[pill] } ?: Pill.WATTS,
             value[onboarding] == true,
             value[askedNotifications] == true,
+            value[cardPercent] == true,
         )
     }
 
@@ -64,12 +78,14 @@ class PreferenceStore(private val context: Context) {
         it[detected] = (packages + current + it[excluded].orEmpty()).take(MAX_DETECTED).toSet()
     }
 
+    suspend fun setCardPercent(value: Boolean) = context.store.edit { it[cardPercent] = value }
     suspend fun setPill(value: Pill) = context.store.edit { it[pill] = value.name }
     suspend fun markNotificationPromptSeen() = context.store.edit { it[askedNotifications] = true }
     suspend fun finishSetup() = context.store.edit { it[onboarding] = true }
 
+    /** Identities from before a reboot describe notifications that no longer exist. */
     fun restore(prefs: Preferences): Map<String, Identity> =
-        prefs[identities].orEmpty().mapNotNull { value ->
+        if (prefs[boot] != bootCount()) emptyMap() else prefs[identities].orEmpty().mapNotNull { value ->
             val parts = value.split('|')
             val started = parts.getOrNull(2)?.toLongOrNull()
             if (parts.size != 4 || started == null) null else {
@@ -78,9 +94,12 @@ class PreferenceStore(private val context: Context) {
         }.toMap()
 
     suspend fun saveIdentities(records: Map<String, Identity>) = context.store.edit {
+        it[boot] = bootCount()
         it[identities] = records.map { (key, record) ->
             val suppressed = if (record.suppressed) 1 else 0
             "$key|${record.generation}|${record.startedWall}|$suppressed"
         }.toSet()
     }
+
+    private fun bootCount() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 }

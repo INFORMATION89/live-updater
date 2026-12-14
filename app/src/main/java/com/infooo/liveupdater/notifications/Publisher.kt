@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
+import androidx.annotation.DrawableRes
 import com.infooo.liveupdater.MainActivity
 import com.infooo.liveupdater.R
 import com.infooo.liveupdater.core.*
@@ -28,7 +29,6 @@ internal data class Display(
     val critical: String?,
     val progress: Int?,
     val deadline: Long?,
-    val paused: Boolean,
     val watts: Double?,
     val wattTextWithoutValue: String?,
 )
@@ -37,8 +37,8 @@ internal class Publisher(
     private val context: Context,
     private val channel: String = CHANNEL,
     private val channelTitle: Int = R.string.active_activities,
-    private val demo: Boolean = false,
     private val elapsed: () -> Long = SystemClock::elapsedRealtime,
+    private val timeoutMs: Long? = null,
 ) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val shown = mutableMapOf<String, Display>()
@@ -65,7 +65,12 @@ internal class Publisher(
         it.notification.channelId == channel && it.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0
     }
 
-    fun post(session: Session, pill: Pill, force: Boolean = false, requestPromotion: Boolean = true): Boolean {
+    fun promoted(tag: String) = manager.activeNotifications.any {
+        it.tag == tag && it.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0
+    }
+
+    /** Posts a requested Live Update, or withdraws ours when only an ordinary notification is possible. */
+    fun post(session: Session, pill: Pill, showPercent: Boolean = false, force: Boolean = false): Boolean {
         val tag = session.generation
         val channelName = context.getString(channelTitle)
         if (lastChannelTitle != channelName) {
@@ -75,16 +80,14 @@ internal class Publisher(
             })
             lastChannelTitle = channelName
         }
-        if (!canPost() || session.suppressed) return false
-        val display = display(session.observation, pill)
+        if (!canPost() || !canPromote() || !session.presentable) {
+            cancel(tag)
+            return false
+        }
+        val display = display(session.observation, pill, showPercent)
         val previous = shown[tag]
         if (!force && previous != null && equivalent(previous, display)) return false
-        val icon = when (display.readingKind) {
-            Kind.CHARGING -> R.drawable.ic_battery_charging_full_filled
-            Kind.PROGRESS -> R.drawable.ic_sync_filled
-            Kind.TIMER -> R.drawable.ic_timer_filled
-        }
-        val promotion = requestPromotion && canPromote() && !display.paused
+        val icon = session.observation.reading.icon()
         val contentIntent = PendingIntent.getActivity(
             context, ID, Intent(context, MainActivity::class.java)
                 .setData(Uri.fromParts("liveupdater", tag, null))
@@ -96,23 +99,21 @@ internal class Publisher(
             .setContentTitle(context.getString(R.string.active_activities))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .build()
-        val builder = nativeBuilder(context, channel, promotion)
+        val builder = nativeBuilder(context, channel, promote = true)
             .setSmallIcon(icon)
             .setContentTitle(display.title)
             .setContentText(display.text)
             .setContentIntent(contentIntent)
             .setPublicVersion(public)
             .setShowWhen(false)
-        if (!demo) {
-            builder.setDeleteIntent(PendingIntent.getBroadcast(
+            .setDeleteIntent(PendingIntent.getBroadcast(
                 context, ID, Intent(context, DismissReceiver::class.java).setData(contentIntentUri(tag)),
                 PendingIntent.FLAG_IMMUTABLE,
             ))
-        }
         when (display.readingKind) {
             Kind.PROGRESS -> {
                 if (display.progress != null) builder.setStyle(progressStyle(display.progress, 100))
-                else if (!display.paused) builder.setProgress(0, 0, true)
+                else builder.setProgress(0, 0, true)
             }
             Kind.TIMER -> if (display.deadline != null) {
                 builder.setShowWhen(true)
@@ -123,11 +124,12 @@ internal class Publisher(
             Kind.CHARGING -> Unit
         }
         display.critical?.let(builder::setShortCriticalText)
-        var notification = builder.build()
+        timeoutMs?.let(builder::setTimeoutAfter)
+        val notification = builder.build()
         structural = notification.hasPromotableCharacteristics()
-        if (promotion && !promotionAvailable(manager, notification)) {
-            builder.addExtras(android.os.Bundle().apply { putBoolean(REQUEST_PROMOTION, false) })
-            notification = builder.build()
+        if (!structural) {
+            cancel(tag)
+            return false
         }
         try {
             manager.notify(tag, ID, notification)
@@ -144,13 +146,12 @@ internal class Publisher(
         manager.cancel(tag, ID)
     }
 
-    private fun display(observation: Observation, pill: Pill): Display {
+    private fun display(observation: Observation, pill: Pill, showPercent: Boolean): Display {
         val reading = observation.reading
         val title = when (reading) {
             is Reading.Timer -> context.getString(reading.phase.title())
             else -> context.getString(reading.kind.title())
         }
-        val paused = context.getString(R.string.paused)
         val shortPercent = when (reading) {
             is Reading.Charging -> reading.percent
             is Reading.Progress -> reading.percent
@@ -158,26 +159,21 @@ internal class Publisher(
         }?.let { NumberFormat.getPercentInstance(locale()).format(it / 100.0) }
         val label = observation.label
         return when (reading) {
-            is Reading.Progress -> Display(
-                reading.kind, title, if (reading.paused) paused else label,
-                shortPercent, reading.percent, null, reading.paused, null, null,
-            )
-            is Reading.Timer -> Display(
-                reading.kind, title, if (reading.paused) paused else label,
-                null, null, reading.deadline, reading.paused, null, null,
-            )
+            is Reading.Progress -> Display(reading.kind, title, label, shortPercent, reading.percent, null, null, null)
+            is Reading.Timer -> Display(reading.kind, title, label, null, null, reading.deadline, null, null)
             is Reading.Charging -> {
                 val watts = reading.watts?.let { context.getString(R.string.unit_watts, number(it)) }
                 val eta = reading.etaMs?.let { context.getString(R.string.minutes, ceil(it.toDouble() / MINUTE_MS).toLong()) }
-                val text = if (reading.paused) paused
-                else listOfNotNull(shortPercent, watts, eta).ifEmpty { listOf(context.getString(R.string.unavailable)) }
+                // Android already shows the percentage while charging, so the card omits it unless chosen.
+                val text = listOfNotNull(shortPercent.takeIf { showPercent }, watts, eta)
+                    .ifEmpty { listOf(context.getString(R.string.power_unavailable)) }
                     .joinToString(context.getString(R.string.reading_separator))
                 val critical = when (pill) {
                     Pill.WATTS -> watts ?: shortPercent
                     Pill.PERCENT -> shortPercent
                     Pill.TIME -> eta ?: shortPercent
                 }
-                Display(reading.kind, title, text, critical, null, null, reading.paused, reading.watts, watts)
+                Display(reading.kind, title, text, critical, null, null, reading.watts, watts)
             }
         }
     }
@@ -213,6 +209,22 @@ internal fun Kind.title() = when (this) {
     Kind.CHARGING -> R.string.charging
     Kind.PROGRESS -> R.string.progress
     Kind.TIMER -> R.string.timer
+}
+
+/** Shared by notifications and in-app surfaces. */
+@DrawableRes
+internal fun Kind.icon() = when (this) {
+    Kind.CHARGING -> R.drawable.ic_battery_charging_full_filled
+    Kind.PROGRESS -> R.drawable.ic_sync_filled
+    Kind.TIMER -> R.drawable.ic_timer_filled
+}
+
+@DrawableRes
+internal fun Reading.icon() = when {
+    this is Reading.Progress && operation == Operation.DOWNLOAD -> R.drawable.ic_download_filled
+    this is Reading.Progress && operation == Operation.UPLOAD -> R.drawable.ic_upload_filled
+    this is Reading.Timer && phase == Phase.BREAK -> R.drawable.ic_coffee_filled
+    else -> kind.icon()
 }
 
 internal fun Phase.title() = when (this) {

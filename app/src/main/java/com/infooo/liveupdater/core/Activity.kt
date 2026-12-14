@@ -4,13 +4,18 @@ enum class Kind { CHARGING, PROGRESS, TIMER }
 enum class Outcome { COMPLETED, CANCELED, ENDED_UNKNOWN }
 enum class Phase { TIMER, FOCUS, BREAK }
 enum class Pill { WATTS, PERCENT, TIME }
+enum class Operation { DOWNLOAD, UPLOAD, OTHER }
 enum class Plug { AC, USB, WIRELESS, DOCK, OTHER }
 
 sealed interface Reading {
     val kind: Kind
     val paused: Boolean
 
-    data class Progress(val percent: Int?, override val paused: Boolean = false) : Reading {
+    data class Progress(
+        val percent: Int?,
+        override val paused: Boolean = false,
+        val operation: Operation = Operation.OTHER,
+    ) : Reading {
         override val kind = Kind.PROGRESS
     }
 
@@ -51,8 +56,17 @@ data class Session(
     val generation: String,
     val startedAt: Long,
     val startedWall: Long,
+    /** The user dismissed this generation; it stays dismissed until a new activity starts. */
     val suppressed: Boolean = false,
-)
+    /** The source still exists but currently offers nothing this app should present. */
+    val held: Boolean = false,
+    /** Monotonic time at which observation was lost, or null while the source is observed. */
+    val lostAt: Long? = null,
+) {
+    /** Live Updates only: anything not presentable has no notification at all. */
+    val presentable: Boolean
+        get() = !suppressed && !held && lostAt == null && !observation.reading.paused
+}
 
 data class Terminal(val session: Session, val outcome: Outcome, val durationMs: Long)
 

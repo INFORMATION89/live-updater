@@ -10,7 +10,6 @@
     <string name="focus">Focus timer</string>
     <string name="break_time">Break timer</string>
     <string name="paused">Paused</string>
-    <string name="unavailable">Unavailable</string>
     <string name="unit_watts">%1$s W</string>
     <string name="unit_volts">%1$s V</string>
     <string name="unit_temperature">%1$s °C</string>
@@ -34,7 +33,7 @@
     <string name="notifications_explanation">Allow Live Updater notifications to see updates outside the app.</string>
     <string name="notification_settings">Notification settings</string>
     <string name="promotion_allowed">Android can promote eligible updates.</string>
-    <string name="promotion_explanation">Android can still show ordinary notifications when Live Updates are disabled.</string>
+    <string name="promotion_explanation">Live Updates are off for this app, so activities appear only here.</string>
     <string name="promotion_settings">Live Update settings</string>
     <string name="charging_recovery">Charging monitoring runs while Live Updater is open or Android keeps its notification listener connected. Reopen the app to resume monitoring after a force stop.</string>
     <string name="no_activities">No active activities</string>
@@ -65,4 +64,9 @@
     <string name="open_source">Open source app</string>
     <string name="storage_issue">Some local changes could not be saved.</string>
     <string name="source_unavailable">The source app is unavailable.</string>
+    <string name="card_percent">Show battery percentage on the charging card</string>
+    <string name="dashboard_only">Shown only in the app. Android Live Updates are not available.</string>
+    <string name="waiting_source">Waiting for the source app</string>
+    <string name="waiting_observation">Not being observed right now</string>
+    <string name="settings_unreadable">Saved settings could not be read. Close and reopen the app.</string>
 </resources>
