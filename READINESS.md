@@ -1,6 +1,6 @@
 # Development readiness — 2026-12-04
 
-Approved preparation for the frozen MVP; no application code or device verification yet. Use this as the technical reference for IMPLEMENTATION.md. Numeric performance targets and concrete library versions below are engineering defaults, subject to measured verification, not observed results.
+Approved preparation for the frozen MVP, written before implementation; physical device verification is still pending. Use this as the technical reference for IMPLEMENTATION.md. Numeric performance targets and concrete library versions below are engineering defaults, subject to measured verification, not observed results.
 
 ## 1. Platform contracts and edge cases
 
@@ -68,7 +68,7 @@ Separate source lifecycle from presentation: detected -> active <-> paused -> te
 - [ ] EN/ES resources, dynamic theme, dark mode, large text, TalkBack labels, accessible touch targets.
 - [ ] No internet, raw notification logs, personal fixture data, backup leakage, exported debug components or privileged permissions.
 - [ ] Synthetic fixtures exercised by tests; Developer Lab absent from release; tests/lint/assembleDebug outcomes recorded; no weakened checks.
-- [ ] One implementation PR, no merge/release; exact artifact path, build environment and remaining blockers in CONTINUE.md; Made by ChatGPT.
+- [ ] One implementation PR, no merge/release; exact artifact path, build environment and remaining blockers in CONTINUE.md; signed with the actual model identity.
 
 ## 7. Owner physical device checklist
 

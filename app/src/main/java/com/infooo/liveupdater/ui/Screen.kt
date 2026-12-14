@@ -373,11 +373,15 @@ private fun HistoryRow(entry: HistoryEntry) {
     ActivityCard(kind.icon(), stringResource(kind.title())) {
         Text(entry.appLabel)
         Text(stringResource(outcome))
-        Text(stringResource(R.string.duration, entry.durationMs / MINUTE_MS, entry.durationMs / SECOND_MS % 60))
+        Text(durationText(entry.durationMs))
         entry.averageWatts?.let { Text(stringResource(R.string.average, number(it))) }
         entry.peakWatts?.let { Text(stringResource(R.string.peak, number(it))) }
     }
 }
+
+@Composable
+private fun durationText(durationMs: Long): String =
+    formatDuration(durationMs, LocalConfiguration.current.locales[0])
 
 @Composable
 private fun percentText(value: Int): String {

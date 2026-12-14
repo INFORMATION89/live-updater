@@ -52,7 +52,6 @@
     <string name="no_history">Aún no hay historial</string>
     <string name="clear_history">Borrar historial</string>
     <string name="clear_confirm">¿Borrar todo el historial de actividad guardado?</string>
-    <string name="duration">%1$d min %2$d s</string>
     <string name="average">Potencia neta media · %1$s W</string>
     <string name="peak">Potencia neta máxima · %1$s W</string>
     <string name="completed">Completada</string>

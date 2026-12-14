@@ -52,7 +52,6 @@
     <string name="no_history">No history yet</string>
     <string name="clear_history">Clear history</string>
     <string name="clear_confirm">Delete all saved activity history?</string>
-    <string name="duration">%1$d min %2$d s</string>
     <string name="average">Average net power · %1$s W</string>
     <string name="peak">Peak net power · %1$s W</string>
     <string name="completed">Completed</string>

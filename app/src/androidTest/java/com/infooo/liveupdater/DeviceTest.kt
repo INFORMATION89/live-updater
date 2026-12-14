@@ -13,12 +13,15 @@ import com.infooo.liveupdater.data.PreferenceStore
 import com.infooo.liveupdater.notifications.Publisher
 import com.infooo.liveupdater.notifications.Source
 import com.infooo.liveupdater.providers.progress.Snapshot
+import com.infooo.liveupdater.ui.formatDuration
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+
+private const val UNOBSERVED_MS = 1_500L
 
 /** Real framework behaviour on an emulator or device. It does not show what a chip looks like. */
 @RunWith(AndroidJUnit4::class)
@@ -73,9 +76,10 @@ class DeviceTest {
             1, null,
         )
         var current = source(10)
+        var granted = true
         fun start(): Runtime {
             lateinit var runtime: Runtime
-            onMain { runtime = Runtime(context, settings, db.history()) { true } }
+            onMain { runtime = Runtime(context, settings, db.history()) { granted } }
             waitUntil { runtime.ready.value }
             onMain { runtime.connect { listOf(current) } }
             return runtime
@@ -123,6 +127,22 @@ class DeviceTest {
         onMain { runtime.sourceRemoved("source", 2) }
         waitUntil { runBlocking { db.history().observe().first().any { it.kind == "PROGRESS" } } }
         assertEquals("ENDED_UNKNOWN", db.history().observe().first().single { it.kind == "PROGRESS" }.outcome)
+
+        // Revoking access mid-transfer: one unknown row that counts only the observed time.
+        current = Source("revoked", source(30).snapshot.copy(packageName = "example.revoked"), 3, null)
+        onMain { runtime.sourceChanged(current) }
+        assertTrue("revoked" in runtime.sessions.value)
+        onMain { runtime.disconnect() }
+        Thread.sleep(UNOBSERVED_MS)
+        onMain {
+            granted = false
+            runtime.refresh()
+            runtime.refresh()
+        }
+        fun revoked() = runBlocking { db.history().observe().first().filter { it.packageName == "example.revoked" } }
+        waitUntil { revoked().isNotEmpty() }
+        assertEquals("ENDED_UNKNOWN", revoked().single().outcome)
+        assertTrue(revoked().single().durationMs < UNOBSERVED_MS)
         db.close()
     }
 
@@ -141,6 +161,13 @@ class DeviceTest {
         dao.clear()
         assertTrue(dao.observe().first().isEmpty())
         db.close()
+    }
+
+    @Test fun durationsUseHoursMinutesAndSeconds() {
+        assertEquals("3 hr, 0 min, 0 sec", formatDuration(3 * 3_600_000L, java.util.Locale.US))
+        assertEquals("5 sec", formatDuration(5_000, java.util.Locale.US))
+        val spanish = formatDuration(3_660_000, java.util.Locale.forLanguageTag("es"))
+        assertTrue(spanish, spanish.startsWith("1 h") && "min" in spanish)
     }
 
     private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)

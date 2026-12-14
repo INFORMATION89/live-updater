@@ -1,8 +1,8 @@
 # Issue dispositions
 
-Consolidates the 2026-12-05 device review (LU) and source audit (A, D); the original texts are in git history (`KNOWN_ISSUES.md` and `AUDIT.md` before 2026-12-14). Code evidence is commit `073a7a1`.
+Consolidates the 2026-12-05 device review (LU) and source audit (A, D); the original texts are in git history (`KNOWN_ISSUES.md` and `AUDIT.md` before 2026-12-14). Code evidence is commit `073a7a1` and the correction commit after it.
 
-Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `DeviceTest` (4 tests) or a manual run on an Android 36.1 Google APIs arm64 emulator. Neither is device evidence.
+Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `DeviceTest` (5 tests) or a manual run on an Android 36.1 Google APIs arm64 emulator. Neither is device evidence.
 
 ## Fixed and verified (JVM or emulator)
 

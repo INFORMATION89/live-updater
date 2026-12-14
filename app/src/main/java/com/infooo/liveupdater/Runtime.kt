@@ -168,7 +168,8 @@ internal class Runtime(
         val next = Access(granted, granted && sourceSnapshot != null, publisher.canPost(), publisher.canPromote())
         mutableAccess.value = next
         if (!next.listener) {
-            forget { it.reading.kind != Kind.CHARGING }
+            // Lost permission ends the observed segment with an unknown outcome (READINESS section 4).
+            reducer.endMatching { it.reading.kind != Kind.CHARGING }
             metadata.value = metadata.value.filterKeys { it == Charging.KEY }
         } else if (next.connected && !previous.connected) {
             reconcileSources()

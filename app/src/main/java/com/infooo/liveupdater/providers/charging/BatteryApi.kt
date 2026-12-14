@@ -72,12 +72,15 @@ internal class BatteryApi(
     }
 
     private fun update() {
-        ticker?.cancel()
-        ticker = null
         val intent = battery ?: return
         val plugged = intent.int(BatteryManager.EXTRA_PLUGGED)
-        // A missing extra is not evidence of an unplug.
-        if (plugged == Int.MIN_VALUE) return
+        // A missing extra is not evidence of an unplug, and must not stop sampling.
+        if (plugged == Int.MIN_VALUE) {
+            if (ticker?.isActive != true) schedule(SLEEP_MS)
+            return
+        }
+        ticker?.cancel()
+        ticker = null
         val plug = when (plugged) {
             0 -> null
             BatteryManager.BATTERY_PLUGGED_AC -> Plug.AC
@@ -108,8 +111,12 @@ internal class BatteryApi(
         else if (!active) provider.emit(ProviderEvent.Ended(
             Charging.KEY, Outcome.ENDED_UNKNOWN,
         ))
-        if (active) ticker = scope.launch {
-            delay(sample.interval)
+        if (active) schedule(sample.interval)
+    }
+
+    private fun schedule(delayMs: Long) {
+        ticker = scope.launch {
+            delay(delayMs)
             ticker = null
             update()
         }
