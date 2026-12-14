@@ -1,19 +1,19 @@
 # Continue
 
-Updated 2026-12-14 by Claude Sonnet 5.5.
+Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5.5.
 
 ## State
 
-- `impl/mvp` (draft PR #1) includes the two batches of review fixes (`073a7a1`, `56b4cf4`), pushed with owner approval on 2026-12-14 for a second CI run; see the PR Checks tab. [CI run 49339052956](https://github.com/INFORMATION89/live-updater/actions/runs/49339052956) passed on the earlier `a95fef2`.
+- `impl/mvp` (draft PR #1) holds the final MVP batch (`137b2b4`, `d863cc2`) on top of the review fixes, pushed once for the owner-authorized final CI run of this batch; see the PR Checks tab. Earlier runs 49339052956 (`a95fef2`) and 49341462328 (`1ac6a06`) passed.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
-- Debug APK, built from the tree of the latest commit: `build/deliverables/live-updater-debug-final.apk` (30,423,603 bytes, not committed), SHA-256 `cc6c41822d86d52a182763eb15d65ea7ea463a0df90d922f40d393fbba1d1c52`. Version 0.1.0, unchanged. Emulator screenshots in `build/deliverables/screenshots/` predate the review fixes.
+- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-d863cc2.apk` (not committed), SHA-256 `8f91a38512d3a9c84449a23746d1debec1fe0ed0d05e7fc66bc87ae09f60fa43`. Version 0.1.0, unchanged. Current emulator screenshots: `build/deliverables/screenshots-final/`.
 
 ## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 
 - `:app:testDebugUnitTest` 32 passed; `:app:lintDebug` 0 errors, 18 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
 - `:app:connectedDebugAndroidTest` 9 passed on the `liveupdater-api36` emulator (`system-images;android-36.1;google_apis;arm64-v8a`). It needs a fresh install (`adb uninstall com.infooo.liveupdater` first). The older `android-36;default` image refuses Live Updates and fails these tests.
 - Both APKs: no INTERNET or accessibility permission. Release has no Lab strings or classes.
-- Both authorized CI runs have been used; another needs approval. No physical device test.
+- Claude Opus 5.5 re-ran unit (32) and emulator (9) tests, lint and both builds from a clean archive of `d863cc2`. The final CI run for this batch is authorized; any further run needs approval. No physical device test.
 
 ## Behavior changes to know
 
@@ -45,4 +45,4 @@ Independent read-only review of `19cc19c..6ad18b3` by a second Claude Sonnet 5.5
 
 ## Final MVP batch (2026-12-14)
 
-Design decisions approved by the owner and relayed by the reviewing session are implemented locally on `fix/stabilization`, **not pushed**; the reviewer checks them and needs owner approval for the next push and CI run. Approved behaviour: excluding an app or turning off a provider writes no history entry. Screenshots are in `build/deliverables/screenshots-final/` (not committed); app labels appear as package names there because the sources were injected rather than posted by those apps.
+The owner-approved design decisions are implemented in `137b2b4` and `d863cc2`, reviewed by Claude Opus 5.5 (code and rendered screenshots) and pushed once for the final CI run. Approved behaviour: excluding an app or turning off a provider writes no history entry. Screenshots are in `build/deliverables/screenshots-final/` (not committed); app labels appear as package names there because the sources were injected rather than posted by those apps.
