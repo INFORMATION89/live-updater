@@ -139,7 +139,9 @@ internal fun LiveUpdaterScreen(
                             if (storageIssue) item { Text(stringResource(R.string.storage_issue), color = MaterialTheme.colorScheme.error) }
                             when (tab) {
                                 Tab.HOME -> {
-                                    item { Heading(stringResource(R.string.active_activities)) }
+                                    item {
+                                    Heading(stringResource(R.string.active_activities), MaterialTheme.typography.titleLarge)
+                                }
                                     if (sessions.isEmpty()) item { Text(stringResource(R.string.no_activities)) }
                                     items(sessions.values.toList(), key = { it.generation }) { session ->
                                         val observation = session.observation
@@ -294,7 +296,7 @@ private fun LazyListScope.appPreferences(runtime: Runtime, options: Options) {
 private fun PillOptions(selected: Pill, change: (Pill) -> Unit) {
     Column {
         Text(stringResource(R.string.pill), Modifier.padding(spacing).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium)
+            style = MaterialTheme.typography.titleSmall)
         Pill.entries.forEach { pill ->
             val label = stringResource(when (pill) {
                 Pill.WATTS -> R.string.watts

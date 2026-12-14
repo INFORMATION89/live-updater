@@ -12,12 +12,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import com.infooo.liveupdater.Access
 import com.infooo.liveupdater.R
 
 @Composable
-internal fun Heading(text: String) {
-    Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+internal fun Heading(text: String, style: TextStyle = MaterialTheme.typography.titleMedium) {
+    Text(text, style = style, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
@@ -105,7 +106,9 @@ internal fun PermissionSection(items: List<Permission>, note: String? = null) {
 /** Home shows only what is missing. */
 @Composable
 internal fun MissingPermissionCard(item: Permission) {
-    Card(Modifier.fillMaxWidth()) {
+    // A different container sets "needs attention" apart from an activity.
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    Card(Modifier.fillMaxWidth(), colors = colors) {
         Column(Modifier.padding(spacing), verticalArrangement = Arrangement.spacedBy(relatedSpacing)) {
             Text(
                 stringResource(item.title),
@@ -113,7 +116,7 @@ internal fun MissingPermissionCard(item: Permission) {
                 modifier = Modifier.semantics { heading() },
             )
             Text(stringResource(item.status))
-            OutlinedButton(item.open) { Text(stringResource(item.action)) }
+            Button(item.open) { Text(stringResource(item.action)) }
         }
     }
 }
