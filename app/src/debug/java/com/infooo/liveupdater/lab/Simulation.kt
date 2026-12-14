@@ -95,7 +95,9 @@ internal class Simulation(context: Context) {
 
     private fun startTimer(phase: Phase, durationMs: Long, reset: Boolean) {
         expiry?.cancel()
-        send(LAB_TIMER, Reading.Timer(phase, SystemClock.elapsedRealtime() + durationMs), reset)
+        // Every restart is a new activity, including a second one in a row.
+        if (reset) reducer.accept(ProviderEvent.Ended(LAB_TIMER, Outcome.CANCELED))
+        send(LAB_TIMER, Reading.Timer(phase, SystemClock.elapsedRealtime() + durationMs))
         expiry = scope.launch {
             delay(durationMs)
             end(LAB_TIMER, Outcome.ENDED_UNKNOWN)
@@ -155,8 +157,8 @@ internal class Simulation(context: Context) {
         publisher.reconcile(emptySet())
     }
 
-    private fun send(key: String, reading: Reading, reset: Boolean = false) {
-        reducer.accept(ProviderEvent.Observed(Observation(key, app, label, reading, reset)))
+    private fun send(key: String, reading: Reading) {
+        reducer.accept(ProviderEvent.Observed(Observation(key, app, label, reading)))
         touched()
     }
 

@@ -1,5 +1,6 @@
 package com.infooo.liveupdater
 
+import android.app.ActivityOptions
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -102,8 +103,18 @@ internal class Runtime(
             } catch (_: IOException) {
                 // Without readable settings there is no verified consent, so nothing is processed.
                 mutableStorageIssue.value = true
+                halt()
             }
         }
+    }
+
+    // Choices can no longer be read, so stop rather than act on stale ones.
+    private fun halt() {
+        mutableReady.value = false
+        battery.reset()
+        forget { true }
+        render(force = true, halted = true)
+        publisher.reconcile(emptySet())
     }
 
     private suspend fun start() {
@@ -260,6 +271,11 @@ internal class Runtime(
     private fun presentableTags() = sessions.value.values.filter { it.presentable }.map { it.generation }.toSet()
 
     private fun observeSource(source: Source, timeChanged: Boolean = false) {
+        if (source.snoozed) {
+            reducer.hold(source.key)
+            if (!reconciling) render()
+            return
+        }
         val snapshot = source.snapshot
         val parsed = parser.parse(snapshot, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
             snapshot.packageName in options.value.excluded)
@@ -364,8 +380,8 @@ internal class Runtime(
         }
     }
 
-    private fun render(force: Boolean = false) {
-        if (!ready.value) return
+    private fun render(force: Boolean = false, halted: Boolean = false) {
+        if (!ready.value && !halted) return
         presentation.render(sessions.value.values, options.value.pill, options.value.cardPercent,
             access.value.notifications && access.value.promotion, force)
     }
@@ -375,7 +391,11 @@ internal class Runtime(
         if (observation.reading.kind == Kind.CHARGING) return false
         try {
             sourceIntents[observation.key]?.let {
-                it.send()
+                // The tap happened in our visible screen; Android 16 needs that delegated explicitly.
+                val allow = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE,
+                )
+                it.send(context, 0, null, null, null, null, allow.toBundle())
                 return true
             }
         } catch (_: PendingIntent.CanceledException) {

@@ -50,6 +50,17 @@ class RegressionTest {
         }
     }
 
+    @Test fun failuresAndInstructionsAreNeverCompletion() {
+        listOf("Backup finished: failed", "Download finished, with errors", "Copia de seguridad finalizada, con errores",
+            "Se completó la descarga con errores", "Backup failed. Last completed: yesterday",
+            "Installation paused. Tap to complete.", "Instalación: toca para completar").forEach {
+            assertEquals(it, Parsed.Reject, parse(it))
+        }
+        listOf("Descarga completada sin errores", "Backup completed without errors").forEach {
+            assertEquals(it, Parsed.Finished(Outcome.COMPLETED), parse(it))
+        }
+    }
+
     @Test fun ongoingSourceBelowMaximumIsStillRunning() {
         val result = parse("Copia de seguridad completa", ongoing = true, value = 20, max = 100) as Parsed.Active
         assertEquals(20, (result.reading as Reading.Progress).percent)

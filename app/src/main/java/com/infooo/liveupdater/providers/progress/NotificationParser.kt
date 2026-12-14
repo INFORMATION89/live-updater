@@ -30,6 +30,12 @@ private val canceled = Regex(
 private val negation = Regex(
     """(?<!\p{L})(?:not|no|never|isn['’]t|hasn['’]t|wasn['’]t|couldn['’]t|almost|nearly|will|when|until|sin|casi|aún|todavía|cuando|nunca)(?!\p{L})""",
 )
+// "Completed without errors" is success; any other mention of failure makes the outcome unknown.
+private val cleanFinish = Regex("""(?<!\p{L})(?:without(?: any)? errors?|with no errors?|no errors?|sin errores)(?!\p{L})""")
+private val failure = Regex(
+    """(?<!\p{L})(?:fail(?:ed|s|ure)?|errors?|errores|unable|unsuccessful(?:ly)?|falló|fallid[oa]|fallo)(?!\p{L})""",
+)
+private val instruction = Regex("""(?<!\p{L})(?:to|para)\s+(?:be\s+)?(?:complete|completar|finish|finalizar)""")
 private val partialCount = Regex("""(?<!\d)(\d+)\s*(?:of|de|/)\s*(\d+)(?!\d)""")
 
 private val percent = Regex("""(?<![\p{N}.,+-])(100|[1-9]?\d)\s*%(?!\p{N})""")
@@ -100,8 +106,9 @@ class NotificationParser(private val ownPackage: String) {
         val full = source.max != null && source.max > 0 && source.value == source.max
         // A source still reporting an ongoing operation has not finished it.
         if (source.ongoing && !full) return null
-        val fields = listOf(title.trim(), message.trim())
-        if (fields.any { unfinished(it) }) return null
+        val fields = listOf(title, message).map { cleanFinish.replace(it, "").trim() }
+        if (fields.any { unfinished(it) || failure.containsMatchIn(it) || instruction.containsMatchIn(it) }) return null
+        if (fields.any { pause.containsMatchIn(it) }) return null
         return when {
             fields.any { canceled.containsMatchIn(it) && !negation.containsMatchIn(it) } -> Outcome.CANCELED
             fields.any { completed.containsMatchIn(it) && !negation.containsMatchIn(it) } -> Outcome.COMPLETED

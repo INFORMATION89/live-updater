@@ -106,6 +106,15 @@ class DeviceTest {
         assertTrue(runtime.sessions.value.getValue("source").suppressed)
         waitUntil { runBlocking { settings.restore(settings.data.first())["source"]?.suppressed == true } }
 
+        // Snoozed sources leave Android's active list; reconciliation must not end them.
+        onMain {
+            runtime.disconnect()
+            runtime.connect { listOf(current.copy(snoozed = true)) }
+        }
+        assertEquals(generation, runtime.sessions.value.getValue("source").generation)
+        assertTrue(runtime.sessions.value.getValue("source").held)
+        assertTrue(db.history().observe().first().none { it.kind == "PROGRESS" })
+
         runtime = start()
         waitUntil { "source" in runtime.sessions.value }
         assertTrue("dismissal survives a restart", runtime.sessions.value.getValue("source").suppressed)

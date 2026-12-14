@@ -63,18 +63,24 @@ internal fun LabEntry(open: () -> Unit) {
 
 internal fun LazyListScope.labContent(close: () -> Unit) {
     item("lab_header") {
-        val lab = simulation(LocalContext.current)
-        LifecycleResumeEffect(lab) {
-            lab.refresh()
-            onPauseOrDispose {}
-        }
         TextButton(onClick = close) { Text(stringResource(R.string.back)) }
         Text(stringResource(R.string.lab_intro, LAB_TIMEOUT_MS / MINUTE_MS))
     }
-    item("lab_progress") { ProgressCard(simulation(LocalContext.current)) }
-    item("lab_timer") { TimerCard(simulation(LocalContext.current)) }
-    item("lab_charging") { ChargingCard(simulation(LocalContext.current)) }
-    item("lab_global") { GlobalCard(simulation(LocalContext.current)) }
+    item("lab_progress") { ProgressCard(resumedSimulation()) }
+    item("lab_timer") { TimerCard(resumedSimulation()) }
+    item("lab_charging") { ChargingCard(resumedSimulation()) }
+    item("lab_global") { GlobalCard(resumedSimulation()) }
+}
+
+/** Each card refreshes on resume, because any one of them may be the only one on screen. */
+@Composable
+private fun resumedSimulation(): Simulation {
+    val lab = simulation(LocalContext.current)
+    LifecycleResumeEffect(lab) {
+        lab.refresh()
+        onPauseOrDispose {}
+    }
+    return lab
 }
 
 @Composable

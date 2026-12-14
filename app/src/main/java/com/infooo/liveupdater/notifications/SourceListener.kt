@@ -18,6 +18,7 @@ internal data class Source(
     val snapshot: Snapshot,
     val postTime: Long,
     val intent: PendingIntent?,
+    val snoozed: Boolean = false,
 )
 
 class SourceListener : NotificationListenerService() {
@@ -46,7 +47,10 @@ class SourceListener : NotificationListenerService() {
         if (!connected) return null
         // Null or a failed read means "unknown", never "every source disappeared".
         return try {
-            activeNotifications?.mapNotNull(::source)
+            // Snoozed notifications are absent from the active list but their sources still exist.
+            activeNotifications?.mapNotNull(::source)?.let { active ->
+                active + snoozedNotifications.orEmpty().mapNotNull(::source).map { it.copy(snoozed = true) }
+            }
         } catch (_: SecurityException) {
             null
         }
