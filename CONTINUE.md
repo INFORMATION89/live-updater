@@ -1,29 +1,48 @@
 # Continue
 
-Design frozen 2026-12-04. Documentation initialized; application implementation not started. No builds, CI or physical device tests performed.
+Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5.5.
 
-Next: read AGENTS.md, PLAN.md and IMPLEMENTATION.md; create impl/mvp from current main; implement ordered stages autonomously. Start by checking SDK/JDK/Gradle availability, then bootstrap app.
+## State
 
-One-shot prompt: "Read AGENTS.md, PLAN.md, IMPLEMENTATION.md and CONTINUE.md. Implement the complete frozen Live Updater Android MVP autonomously in one branch and one PR. Follow the ordered tasks and usage limits, verify locally, produce the debug APK, update CONTINUE.md with exact outcomes and pending device tests. No scope expansion, merge or release. Sign PR Made by ChatGPT."
+- `impl/mvp` (draft PR #1) holds the final MVP batch (`137b2b4`, `d863cc2`) on top of the review fixes, pushed once for the owner-authorized final CI run of this batch; see the PR Checks tab. Earlier runs 49339052956 (`a95fef2`) and 49341462328 (`1ac6a06`) passed.
+- Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
+- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-d863cc2.apk` (not committed), SHA-256 `8f91a38512d3a9c84449a23746d1debec1fe0ed0d05e7fc66bc87ae09f60fa43`. Version 0.1.0, unchanged. Current emulator screenshots: `build/deliverables/screenshots-final/`.
 
-Unverified risks: OEM/native promotion eligibility, automatic background charging monitoring, source dismissal (leave unavailable where unsafe), timer metadata availability. Block 4 recommended defaults inferred, see PLAN.md.
+## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 
-Secondary scope update (2026-12-04): see INTEGRATIONS.md. Pomo Cat exact package confirmed by owner; headphone battery is first experimental Live Status target; Transit/Uber/Uber Eats research follows. Core implementation and acceptance criteria remain unchanged. No compatibility device tests yet.
+- `:app:testDebugUnitTest` 32 passed; `:app:lintDebug` 0 errors, 18 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
+- `:app:connectedDebugAndroidTest` 9 passed on the `liveupdater-api36` emulator (`system-images;android-36.1;google_apis;arm64-v8a`). It needs a fresh install (`adb uninstall com.infooo.liveupdater` first). The older `android-36;default` image refuses Live Updates and fails these tests.
+- Both APKs: no INTERNET or accessibility permission. Release has no Lab strings or classes.
+- Claude Opus 5.5 re-ran unit (32) and emulator (9) tests, lint and both builds from a clean archive of `d863cc2`. The final CI run for this batch is authorized; any further run needs approval. No physical device test.
 
-Readiness prep (2026-12-04): READINESS.md and fixtures/notifications.json added. Start with pinned toolchain resolution and minimal native notification/listener/charging technical proof; then continue ordered implementation. No app code, build or CI executed. Toolchain combination not yet build-tested; Pomo Cat metadata, background charging and actual chip promotion remain device gates.
+## Behavior changes to know
 
-Icon policy added 2026-12-04: Material Symbols Rounded official VectorDrawable imports, shared semantic mapping, monochrome native notification icons, temporary adaptive launcher icon using official symbol. See READINESS.md section 8 and AGENTS.md. No custom icon geometry or icon dependencies; no assets imported yet.
+- Paused transfers and timers, like paused charging, have no notification; they stay in the app.
+- Excluding an app or disabling a provider writes no history entry. Revoking notification access ends active transfers and timers as "outcome unknown", counting observed time only.
+- An activity that vanished while the listener was disconnected is recorded as "outcome unknown" with observed time only.
+- The charging card on Home shows watts and time; percentage and hardware values are in details.
 
-Engineering rules (2026-12-04): RULES.md added; AGENTS.md, IMPLEMENTATION.md and READINESS.md require compliance with R01–R14 before changes and at final review. No architecture/scope changes, app code, automated enforcement or CI runs introduced. Read RULES.md before coding.
+## Building locally
 
-## Current coordination — 2026-12-05
-The earlier pre-implementation notes above are historical. Implementation exists on impl/mvp (reviewed head 19cc19c00a097881d320dcac74b180909b892208); follow AGENTS.md owner device review gate, KNOWN_ISSUES.md and AUDIT.md before corrections. Draft PR #1 remains the implementation PR per the gate. Owner approved a future opt-in Developer Status feature: momentary mode, five seconds; see PLAN.md and INTEGRATIONS.md. No permission to resume correction coding, phone/ADB control, builds or CI follows from this approval. Integrate current main docs into impl/mvp before resuming approved work. No feature code or tests executed in this documentation update.
+The checkout is inside Google Drive, so keep build output outside it with a local init script:
 
-## Pending charging presentation correction — 2026-12-07
-Owner approved omitting explicit battery percentage by default from the expanded charging Live Update card because it duplicates information already visible on their Pixel charging screen. Added LU-11 to KNOWN_ISSUES.md and updated PLAN.md. Preserve internal battery readings, existing percentage pill preference and full-charge dismissal; optional card percentage and exact layout to be reviewed. This is a documentation-only decision, not authorization to resume code, device control or CI. Include LU-11 in the consolidated design and test review before implementing.
+```groovy
+allprojects { layout.buildDirectory = new File(System.getProperty('user.home'), "Library/Caches/live-updater-build/${project.name}") }
+```
 
-## Product motto and review — 2026-12-07
-Owner approved motto: Prioritize information that Android doesn't already display. INFORMATION_REVIEW.md reviews implementation head 19cc19c and planned integrations. LU-12 added to pending correction list; LU-11 retained. Preserve native skip and primary wattage, review redundant fallback, default presentation, suppression lifecycle and direct source tap with owner. Proposed changes do not override previously approved fallback behavior until approved. Main docs only; incorporate before resuming approved work on draft PR #1. No code, build, device control or CI.
+```bash
+JAVA_HOME=$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home ANDROID_HOME=$HOME/Library/Android/sdk ./gradlew -I /path/to/builddir.gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+```
 
-## Owner notification preference — 2026-12-07
-LU-13 pending: no ordinary app notifications or intentional unpromoted fallback; silently remove charging presentation when charging pauses, without ending underlying session, resume if verified and not suppressed. PLAN.md supersedes previous fallback policy. No code, tests, CI, device control or correction authorization; incorporate docs into impl/mvp before approved work.
+## Review
+
+Independent read-only review of `19cc19c..6ad18b3` by a second Claude Sonnet 5.5 session (same model as the author, not an Opus review). Its parser, snooze, settings-failure, source-launch, Lab and documentation findings are addressed; deep-sleep timer lateness and the charging dismissal carry-over are recorded as known limits. A Claude Opus 5.5 review of `9d7a767..a95fef2` then required corrections for permission revocation, sampling after a missing plug value (no automated test), long history durations and stale documents; these are applied, and that reviewer re-ran the checks on `1ac6a06`: 28/28 unit and 5/5 emulator tests from a clean archive, [CI run 49341462328](https://github.com/INFORMATION89/live-updater/actions/runs/49341462328) passed, no blocking defects. Its report and design alternatives are in `build/deliverables/review/` (not committed); KNOWN_ISSUES has the resulting limits and decision 6. R01–R14: no new permission, module or app dependency; two test-only AndroidX libraries, the font and three icons are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); DataStore gained two keys; Room schema unchanged.
+
+## Next
+
+1. Update the PR description (needs `gh auth login`).
+2. Owner device pass. No merge or release before it.
+
+## Final MVP batch (2026-12-14)
+
+The owner-approved design decisions are implemented in `137b2b4` and `d863cc2`, reviewed by Claude Opus 5.5 (code and rendered screenshots) and pushed once for the final CI run. Approved behaviour: excluding an app or turning off a provider writes no history entry. Screenshots are in `build/deliverables/screenshots-final/` (not committed); app labels appear as package names there because the sources were injected rather than posted by those apps.

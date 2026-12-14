@@ -1,0 +1,31 @@
+<resources>
+    <string name="lab">Laboratorio de desarrollo</string>
+    <string name="lab_intro">Las actividades sintéticas usan notificaciones reales de Android. No se modifican las fuentes ni el historial. Una simulación se detiene tras %1$d minutos sin interacción.</string>
+    <string name="lab_download">Descarga</string>
+    <string name="lab_upload">Subida</string>
+    <string name="lab_indeterminate">Indeterminado</string>
+    <string name="lab_update">Aplicar valor</string>
+    <string name="lab_pause">Pausar</string>
+    <string name="lab_resume">Reanudar</string>
+    <string name="lab_finish">Finalizar</string>
+    <string name="lab_stop">Detener</string>
+    <string name="lab_focus">Concentración</string>
+    <string name="lab_break">Descanso</string>
+    <string name="lab_restart">Reiniciar</string>
+    <string name="lab_charge">Muestra de carga</string>
+    <string name="lab_missing">Sin corriente ni estimación</string>
+    <string name="lab_full">Completa</string>
+    <string name="lab_unplug">Desconectar</string>
+    <string name="lab_multiple">Iniciar las tres</string>
+    <string name="lab_scenario">Todas las actividades</string>
+    <string name="lab_permission">Simular notificaciones bloqueadas</string>
+    <string name="lab_promotion">Simular actualizaciones en vivo no disponibles</string>
+    <string name="lab_reset">Restablecer todo</string>
+    <string name="lab_percent">Progreso %1$d%%</string>
+    <string name="lab_idle">Sin ejecutar</string>
+    <string name="lab_status">Publicada %1$s · promovida %2$s · descartada %3$s</string>
+    <string name="lab_counts">Muestras %1$d · publicaciones %2$d · activas %3$d</string>
+    <string name="lab_flags">Notificaciones permitidas %1$s · actualizaciones en vivo permitidas %2$s · última publicación apta %3$s</string>
+    <string name="lab_yes">sí</string>
+    <string name="lab_no">no</string>
+</resources>
