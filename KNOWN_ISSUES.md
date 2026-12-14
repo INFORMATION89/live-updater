@@ -42,6 +42,8 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `
 - Without notification access, charging is observed only while the app is open. An unplug and replug in between is not seen, so a dismissal can carry into the next plug-in.
 - Opening the source app now delegates the background-start permission on tap; not exercised on a device.
 - A timer's expiry job does not advance in deep sleep, so a chronometer can briefly run below zero after wake.
+- History durations keep zero units after the first nonzero one ("3 hr, 0 min, 0 sec").
+- Missing updates are reposted on lifecycle events. If the app resumes between a swipe and delivery of its delete intent, a just-dismissed update may return once. Not reproduced; see the device checklist.
 
 ## Unresolved
 
@@ -57,4 +59,7 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `
 2. **History layout** (D03) — (a) keep individual cards, add day headings (recommended); (b) one grouped list per day; (c) keep as is.
 3. **Activity colors** (LU-02, D02) — (a) dynamic color only, icons and text distinguish (current); (b) fixed accents harmonized with dynamic color: charging green, transfer blue, timer amber.
 4. **Launcher icon** — (a) keep the temporary bell until branding; (b) switch to another official symbol, for example `sync`.
-5. **Settings and permissions** (D04, D05) — (a) group into sections and show permissions on Home only when something is missing (recommended); (b) keep as is.
+5. **Settings and permissions** (D04, D05) — (a) group into sections and show permissions on Home only when something is missing, with net power as the charging card headline and the estimate secondary (recommended); (b) keep as is.
+6. **Opting out** — excluding an app or turning off a provider drops its active sessions without a history entry; no document specifies this. (a) keep (recommended); (b) end them as outcome unknown, as revocation does.
+
+Emulator screenshots of running Compose for decisions 2–5 (scratch build, not committed) were delivered with the Opus review in `build/deliverables/review/`.
