@@ -76,7 +76,8 @@ internal class BatteryApi(
         val plugged = intent.int(BatteryManager.EXTRA_PLUGGED)
         // A missing extra is not evidence of an unplug, and must not stop sampling.
         if (plugged == Int.MIN_VALUE) {
-            if (ticker?.isActive != true) schedule(SLEEP_MS)
+            charging.expire(SystemClock.elapsedRealtime())?.let(provider::emit)
+            if (ticker?.isActive != true) schedule(charging.interval ?: SLEEP_MS)
             return
         }
         ticker?.cancel()

@@ -27,7 +27,9 @@ import com.infooo.liveupdater.R
 import com.infooo.liveupdater.core.*
 import com.infooo.liveupdater.lab.*
 import com.infooo.liveupdater.notifications.Publisher
+import com.infooo.liveupdater.notifications.activityIcon
 import com.infooo.liveupdater.notifications.icon
+import com.infooo.liveupdater.notifications.title
 import com.infooo.liveupdater.providers.charging.Charging
 import kotlin.math.roundToInt
 
@@ -89,7 +91,7 @@ private fun ProgressCard(lab: Simulation) {
     val reading = status?.session?.observation?.reading as? Reading.Progress
     var percent by rememberSaveable { mutableFloatStateOf(DEFAULT_PERCENT) }
     val value = percent.roundToInt()
-    ActivityCard(reading?.icon() ?: Kind.PROGRESS.icon(), stringResource(R.string.progress)) {
+    ActivityCard(reading?.icon ?: activityIcon(Kind.PROGRESS), stringResource(R.string.progress)) {
         Status(status)
         reading?.percent?.let { LinearProgressIndicator(progress = { it / 100f }) }
         LabSlider(stringResource(R.string.lab_percent, value), percent, 0f..100f) { percent = it }
@@ -112,7 +114,7 @@ private fun TimerCard(lab: Simulation) {
     val reading = status?.session?.observation?.reading as? Reading.Timer
     var minutes by rememberSaveable { mutableFloatStateOf(DEFAULT_MINUTES) }
     val duration = minutes.roundToInt() * MINUTE_MS
-    ActivityCard(reading?.icon() ?: Kind.TIMER.icon(), stringResource(R.string.timer)) {
+    ActivityCard(reading?.icon ?: activityIcon(Kind.TIMER), stringResource(reading?.title ?: R.string.timer)) {
         Status(status)
         LabSlider(stringResource(R.string.minutes, duration / MINUTE_MS), minutes, minuteRange) { minutes = it }
         Actions {
@@ -131,7 +133,7 @@ private fun ChargingCard(lab: Simulation) {
     val status = lab.statuses.firstOrNull { it.session.observation.key == Charging.KEY }
     var watts by rememberSaveable { mutableFloatStateOf(DEFAULT_WATTS) }
     val value = (watts * 10).roundToInt() / 10.0
-    ActivityCard(Kind.CHARGING.icon(), stringResource(R.string.charging)) {
+    ActivityCard(activityIcon(Kind.CHARGING), stringResource(R.string.charging)) {
         Status(status)
         LabSlider(stringResource(R.string.unit_watts, String.format(LocalConfiguration.current.locales[0], "%.1f", value)), watts, wattRange) { watts = it }
         Actions {

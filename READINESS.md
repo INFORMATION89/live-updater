@@ -140,3 +140,6 @@ The final review also checks every rule R01–R14 in [RULES.md](RULES.md). Inclu
 
 ## 10. Superseding owner notification policy (2026-12-07)
 Apply PLAN.md Live Updates-only decision and LU-13 in place of earlier ordinary-notification fallback examples. No intentionally unpromoted alerts or notifications; dashboard-only when eligibility/permission is known unavailable. Native requested promotion may still be demoted by OS; test supported reconciliation, no polling/repost loop. Charging pause cancels only presentation, keeps observed session, no false terminal write; resume if verified and not suppressed. Verify real source notifications untouched; add focused regression to existing consolidated matrix, no new CI or device control authorization.
+- Countdown in deep sleep: the chip and notification disappear at zero with the screen off; on wake the app shows no expired timer and History has one entry.
+- Swipe away each kind of update, with and without notification access; it must not return.
+- TalkBack on Home, History and Settings; font scale 2.0 and largest display size on the owner's device.

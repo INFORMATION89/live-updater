@@ -2,13 +2,20 @@ package com.infooo.liveupdater
 
 import android.Manifest
 import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.infooo.liveupdater.core.*
 import com.infooo.liveupdater.data.HistoryDatabase
 import com.infooo.liveupdater.data.HistoryEntry
+import com.infooo.liveupdater.data.MIGRATION_1_2
 import com.infooo.liveupdater.data.PreferenceStore
 import com.infooo.liveupdater.notifications.Publisher
 import com.infooo.liveupdater.notifications.Source
@@ -18,13 +25,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Before
+import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 
 private const val UNOBSERVED_MS = 1_500L
 
 /** Real framework behaviour on an emulator or device. It does not show what a chip looks like. */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class DeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -163,8 +173,104 @@ class DeviceTest {
         db.close()
     }
 
+    @Test fun upgradeFromVersionOneKeepsHistory() = runBlocking {
+        val name = "migration.db"
+        context.deleteDatabase(name)
+        // The exported version 1 schema, so no migration-testing dependency is needed.
+        context.openOrCreateDatabase(name, 0, null).use { db ->
+            db.execSQL("CREATE TABLE history (generation TEXT NOT NULL, packageName TEXT NOT NULL, " +
+                "appLabel TEXT NOT NULL, kind TEXT NOT NULL, outcome TEXT NOT NULL, durationMs INTEGER NOT NULL, " +
+                "endedAtMs INTEGER NOT NULL, averageWatts REAL, peakWatts REAL, PRIMARY KEY(generation))")
+            db.execSQL("INSERT INTO history VALUES ('g','p','P','TIMER','COMPLETED',1,100,NULL,NULL)")
+            db.version = 1
+        }
+        val room = Room.databaseBuilder(context, HistoryDatabase::class.java, name).addMigrations(MIGRATION_1_2).build()
+        val old = room.history().observe().first().single()
+        assertEquals("g", old.generation)
+        assertNull(old.variant)
+        room.history().insert(old.copy(generation = "h", variant = "BREAK"))
+        assertEquals("BREAK", room.history().observe().first().single { it.generation == "h" }.variant)
+        room.close()
+        context.deleteDatabase(name)
+        Unit
+    }
+
+    @Test fun androidRemovesAFinishedCountdownOnItsOwnClock() {
+        val publisher = Publisher(context, "test", R.string.app_name)
+        val deadline = android.os.SystemClock.elapsedRealtime() + 3_000
+        publisher.post(session("t", Reading.Timer(Phase.BREAK, deadline)), Pill.WATTS)
+        waitUntil { publisher.matching("t") }
+        // Nothing in the app cancels it here.
+        waitUntil(10_000) { !publisher.matching("t") }
+        assertFalse(publisher.post(session("t", Reading.Timer(Phase.BREAK, deadline)), Pill.WATTS, force = true))
+    }
+
+    /** Documents why the delete intent has to tell a timeout from a dismissal. */
+    @Test fun timeoutRemovalFiresTheDeleteIntent() {
+        val fired = java.util.concurrent.CountDownLatch(1)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = fired.countDown()
+        }
+        val action = "${context.packageName}.TEST_TIMEOUT"
+        context.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
+        manager.createNotificationChannel(NotificationChannel("test", "Test", NotificationManager.IMPORTANCE_LOW))
+        manager.notify("d", 1, Notification.Builder(context, "test")
+            .setSmallIcon(R.drawable.ic_timer_filled)
+            .setDeleteIntent(PendingIntent.getBroadcast(context, 0,
+                Intent(action).setPackage(context.packageName), PendingIntent.FLAG_IMMUTABLE))
+            .setTimeoutAfter(1_000)
+            .build())
+        assertTrue(fired.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        context.unregisterReceiver(receiver)
+    }
+
+    @Test fun countdownEndsAsUnknownAndOptingOutLeavesNoHistory() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, HistoryDatabase::class.java).build()
+        val settings = PreferenceStore(context)
+        settings.finishSetup()
+        fun history() = runBlocking { db.history().observe().first().filter { it.kind != "CHARGING" } }
+        fun download(app: String) = Source(app, Snapshot(app, "Downloading", ongoing = true, value = 10, max = 100), 1, null)
+        val timer = Source("timer", Snapshot("example.timer", "Focus timer", ongoing = true, countdown = true,
+            whenMs = System.currentTimeMillis() + 4_000, postedAtWall = System.currentTimeMillis()), 1, null)
+        var sources = listOf(timer)
+        lateinit var runtime: Runtime
+        onMain { runtime = Runtime(context, settings, db.history()) { true } }
+        waitUntil { runtime.ready.value }
+        onMain { runtime.connect { sources } }
+        waitUntil { "timer" in runtime.sessions.value }
+        waitUntil(10_000) { history().isNotEmpty() }
+        assertEquals("ENDED_UNKNOWN", history().single().outcome)
+        assertEquals("FOCUS", history().single().variant)
+        assertFalse("timer" in runtime.sessions.value)
+        onMain { runtime.clearHistory() }
+        waitUntil { history().isEmpty() }
+
+        fun posted(tag: String) = manager.activeNotifications.any { it.tag == tag }
+        sources = listOf(download("example.excluded"))
+        onMain { runtime.sourceChanged(sources.single()) }
+        val excludedTag = runtime.sessions.value.getValue("example.excluded").generation
+        waitUntil { posted(excludedTag) }
+        settings.setExcluded("example.excluded", true)
+        waitUntil { "example.excluded" !in runtime.sessions.value && !posted(excludedTag) }
+
+        sources = listOf(download("example.disabled"))
+        onMain { runtime.sourceChanged(sources.single()) }
+        val disabledTag = runtime.sessions.value.getValue("example.disabled").generation
+        waitUntil { posted(disabledTag) }
+        settings.setProvider(Kind.PROGRESS, false)
+        waitUntil { "example.disabled" !in runtime.sessions.value && !posted(disabledTag) }
+        Thread.sleep(500)
+        assertTrue("opting out writes no history", history().isEmpty())
+        settings.setProvider(Kind.PROGRESS, true)
+        settings.setExcluded("example.excluded", false)
+        onMain { runtime.disconnect() }
+        db.close()
+    }
+
     @Test fun durationsUseHoursMinutesAndSeconds() {
-        assertEquals("3 hr, 0 min, 0 sec", formatDuration(3 * 3_600_000L, java.util.Locale.US))
+        assertEquals("3 hr", formatDuration(3 * 3_600_000L, java.util.Locale.US))
+        assertEquals("1 hr, 5 min", formatDuration(3_900_000, java.util.Locale.US))
+        assertEquals("48 sec", formatDuration(48_000, java.util.Locale.US))
         assertEquals("5 sec", formatDuration(5_000, java.util.Locale.US))
         val spanish = formatDuration(3_660_000, java.util.Locale.forLanguageTag("es"))
         assertTrue(spanish, spanish.startsWith("1 h") && "min" in spanish)
@@ -172,8 +278,8 @@ class DeviceTest {
 
     private fun onMain(block: () -> Unit) = instrumentation.runOnMainSync(block)
 
-    private fun waitUntil(condition: () -> Boolean) {
-        val end = System.currentTimeMillis() + 5_000
+    private fun waitUntil(timeoutMs: Long = 5_000, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMs
         while (!condition()) {
             assertTrue("timed out", System.currentTimeMillis() < end)
             Thread.sleep(50)

@@ -10,8 +10,8 @@ Updated 2026-12-14 by Claude Sonnet 5.5.
 
 ## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 
-- `:app:testDebugUnitTest` 28 passed; `:app:lintDebug` 0 errors, 17 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
-- `:app:connectedDebugAndroidTest` 5 passed on the `liveupdater-api36` emulator (`system-images;android-36.1;google_apis;arm64-v8a`). It needs a fresh install (`adb uninstall com.infooo.liveupdater` first). The older `android-36;default` image refuses Live Updates and fails these tests.
+- `:app:testDebugUnitTest` 32 passed; `:app:lintDebug` 0 errors, 18 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
+- `:app:connectedDebugAndroidTest` 9 passed on the `liveupdater-api36` emulator (`system-images;android-36.1;google_apis;arm64-v8a`). It needs a fresh install (`adb uninstall com.infooo.liveupdater` first). The older `android-36;default` image refuses Live Updates and fails these tests.
 - Both APKs: no INTERNET or accessibility permission. Release has no Lab strings or classes.
 - Both authorized CI runs have been used; another needs approval. No physical device test.
 
@@ -42,3 +42,7 @@ Independent read-only review of `19cc19c..6ad18b3` by a second Claude Sonnet 5.5
 
 1. Update the PR description (needs `gh auth login`).
 2. Owner device pass. No merge or release before it.
+
+## Final MVP batch (2026-12-14)
+
+Design decisions approved by the owner and relayed by the reviewing session are implemented locally on `fix/stabilization`, **not pushed**; the reviewer checks them and needs owner approval for the next push and CI run. Approved behaviour: excluding an app or turning off a provider writes no history entry. Screenshots are in `build/deliverables/screenshots-final/` (not committed); app labels appear as package names there because the sources were injected rather than posted by those apps.

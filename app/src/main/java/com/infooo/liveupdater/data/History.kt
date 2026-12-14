@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.infooo.liveupdater.core.RETENTION_MS
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -39,6 +41,8 @@ data class HistoryEntry(
     val endedAtMs: Long,
     val averageWatts: Double?,
     val peakWatts: Double?,
+    /** Name of the activity [com.infooo.liveupdater.core.Variant]; never notification content. */
+    val variant: String? = null,
 )
 
 @Dao
@@ -56,7 +60,13 @@ interface HistoryDao {
     suspend fun clear()
 }
 
-@Database(entities = [HistoryEntry::class], version = 1)
+internal val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE history ADD COLUMN variant TEXT")
+    }
+}
+
+@Database(entities = [HistoryEntry::class], version = 2)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun history(): HistoryDao
 }

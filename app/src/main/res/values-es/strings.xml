@@ -10,13 +10,12 @@
     <string name="focus">Temporizador de concentración</string>
     <string name="break_time">Temporizador de descanso</string>
     <string name="paused">En pausa</string>
-    <string name="unit_watts">%1$s W</string>
+    <string name="unit_watts">%1$s\u00A0W</string>
     <string name="unit_volts">%1$s V</string>
     <string name="unit_temperature">%1$s °C</string>
     <string name="minutes">%1$d min</string>
     <string name="reading_separator">" · "</string>
-    <string name="eta_reading">Tiempo restante estimado · %1$d min</string>
-    <string name="power_unavailable">Potencia neta de la batería no disponible</string>
+    <string name="power_unavailable">Potencia no disponible</string>
     <string name="plug_ac">Corriente alterna</string>
     <string name="plug_usb">Carga por USB</string>
     <string name="plug_wireless">Carga inalámbrica</string>
@@ -52,8 +51,8 @@
     <string name="no_history">Aún no hay historial</string>
     <string name="clear_history">Borrar historial</string>
     <string name="clear_confirm">¿Borrar todo el historial de actividad guardado?</string>
-    <string name="average">Potencia neta media · %1$s W</string>
-    <string name="peak">Potencia neta máxima · %1$s W</string>
+    <string name="average">Promedio %1$s\u00A0W</string>
+    <string name="peak">máxima %1$s\u00A0W</string>
     <string name="completed">Completada</string>
     <string name="canceled">Cancelada</string>
     <string name="unknown">Terminada · resultado desconocido</string>
@@ -68,4 +67,17 @@
     <string name="waiting_source">Esperando a la app de origen</string>
     <string name="waiting_observation">No se está observando ahora</string>
     <string name="settings_unreadable">No se pudieron leer los ajustes guardados. Cierra y vuelve a abrir la app.</string>
+    <string name="activities_section">Actividades</string>
+    <string name="apps_section">Aplicaciones</string>
+    <string name="apps_summary">Detectadas: %1$d · excluidas: %2$d</string>
+    <string name="card_percent_support">Android ya lo muestra durante la carga</string>
+    <string name="listener_title">Acceso a notificaciones</string>
+    <string name="notifications_title">Notificaciones</string>
+    <string name="live_updates_title">Actualizaciones en vivo</string>
+    <string name="net_power">Potencia neta de la batería</string>
+    <string name="full_in">carga completa en %1$d min</string>
+    <string name="full_in_only">Carga completa en %1$d min</string>
+    <string name="today">Hoy</string>
+    <string name="yesterday">Ayer</string>
+    <string name="peak_only">Máxima %1$s\u00A0W</string>
 </resources>

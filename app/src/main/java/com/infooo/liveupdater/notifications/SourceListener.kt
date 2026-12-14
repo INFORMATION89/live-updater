@@ -13,6 +13,11 @@ import com.infooo.liveupdater.ui.dismissLab
 import java.security.MessageDigest
 import java.util.HexFormat
 
+private val DISMISSAL_REASONS = setOf(
+    NotificationListenerService.REASON_CANCEL, NotificationListenerService.REASON_CANCEL_ALL,
+    NotificationListenerService.REASON_LISTENER_CANCEL, NotificationListenerService.REASON_LISTENER_CANCEL_ALL,
+)
+
 internal data class Source(
     val key: String,
     val snapshot: Snapshot,
@@ -63,7 +68,8 @@ class SourceListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
         if (!connected || sbn.user != Process.myUserHandle()) return
         if (sbn.packageName == packageName) {
-            if (reason == REASON_CANCEL || reason == REASON_CANCEL_ALL) sbn.tag?.let(::dismissOwn)
+            // Removal by the user or another listener is a dismissal; a timeout or our own cancel is not.
+            if (reason in DISMISSAL_REASONS) sbn.tag?.let(::dismissOwn)
         } else {
             runtime.sourceRemoved(digest(sbn.key), sbn.postTime, snoozed = reason == REASON_SNOOZED)
         }

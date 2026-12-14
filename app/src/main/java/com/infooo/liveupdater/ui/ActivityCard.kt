@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 
 /** The one activity surface used by Home, History and the Developer Lab. */
 @Composable
@@ -22,6 +23,8 @@ internal fun ActivityCard(
     @DrawableRes icon: Int,
     title: String,
     onClick: (() -> Unit)? = null,
+    /** Read as one item by TalkBack; off for cards that contain their own controls. */
+    merge: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val body: @Composable ColumnScope.() -> Unit = {
@@ -37,6 +40,7 @@ internal fun ActivityCard(
             content()
         }
     }
-    if (onClick == null) Card(Modifier.fillMaxWidth(), content = body)
-    else Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), content = body)
+    val modifier = Modifier.fillMaxWidth()
+    if (onClick != null) Card(onClick = onClick, modifier = modifier, content = body)
+    else Card(if (merge) modifier.semantics(mergeDescendants = true) {} else modifier, content = body)
 }

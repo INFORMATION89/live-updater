@@ -4,6 +4,7 @@ import com.infooo.liveupdater.core.Pill
 import com.infooo.liveupdater.core.Reading
 import com.infooo.liveupdater.core.SECOND_MS
 import com.infooo.liveupdater.core.Session
+import com.infooo.liveupdater.core.timerExpired
 import com.infooo.liveupdater.providers.charging.INTERACTIVE_MS
 import com.infooo.liveupdater.providers.charging.SLEEP_MS
 import kotlinx.coroutines.CoroutineScope
@@ -74,8 +75,9 @@ internal class Presentation(
     /** Reposts only what Android no longer lists. Called from lifecycle events, never on a timer. */
     fun restoreMissing() {
         if (!enabled) return
-        latest.filterKeys { tag ->
-            tag !in pending && elapsed() - (lastPost[tag] ?: -LISTING_DELAY_MS) >= LISTING_DELAY_MS &&
+        latest.filter { (tag, session) ->
+            val deadline = (session.observation.reading as? Reading.Timer)?.deadline
+            (deadline == null || !timerExpired(deadline, elapsed())) && tag !in pending && elapsed() - (lastPost[tag] ?: -LISTING_DELAY_MS) >= LISTING_DELAY_MS &&
                 !publisher.matching(tag)
         }.values.forEach { publish(it, force = true) }
     }

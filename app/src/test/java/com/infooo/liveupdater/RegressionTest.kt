@@ -3,6 +3,7 @@ package com.infooo.liveupdater
 import com.infooo.liveupdater.core.*
 import com.infooo.liveupdater.data.HistoryEntry
 import com.infooo.liveupdater.data.retained
+import com.infooo.liveupdater.ui.byDay
 import com.infooo.liveupdater.providers.charging.Charging
 import com.infooo.liveupdater.providers.charging.Sample
 import com.infooo.liveupdater.providers.progress.NotificationParser
@@ -208,6 +209,46 @@ class RegressionTest {
 
     private fun sample(at: Long, current: Int = 2_000_000, charging: Boolean? = true) =
         Sample(at, 50, 100, 4_000, 300, current, -1, Plug.USB, charging, false, true)
+
+    @Test fun variantsFollowTheReading() {
+        assertEquals(Variant.DOWNLOAD, Reading.Progress(1, operation = Operation.DOWNLOAD).variant)
+        assertEquals(Variant.UPLOAD, Reading.Progress(1, operation = Operation.UPLOAD).variant)
+        assertNull(Reading.Progress(1).variant)
+        assertEquals(Variant.FOCUS, Reading.Timer(Phase.FOCUS, null).variant)
+        assertEquals(Variant.BREAK, Reading.Timer(Phase.BREAK, null).variant)
+        assertNull(Reading.Timer(Phase.TIMER, null).variant)
+        assertNull(charging().variant)
+    }
+
+    @Test fun finishedCountdownIsNotCreditedPastItsDeadline() {
+        observe("t", Reading.Timer(Phase.FOCUS, 5_000))
+        assertFalse(timerExpired(5_000, 4_000))
+        assertTrue(timerExpired(5_000, 5_000))
+        clock = 60_000
+        reducer.endMatching { true }
+        assertEquals(5_000, terminals.single().durationMs)
+    }
+
+    @Test fun measurementsOlderThanTwoIntervalsBecomeUnavailable() {
+        val source = Charging("example", "Example")
+        source.sample(sample(0))
+        val interval = source.interval!!
+        assertNull(source.expire(interval * 2))
+        val stale = reading(source.expire(interval * 2 + 1))
+        assertNull(stale.watts)
+        assertNull(stale.etaMs)
+        assertNull("reported once", source.expire(interval * 3))
+    }
+
+    @Test fun historyIsGroupedByLocalDayNewestFirst() {
+        val zone = java.time.ZoneId.of("Europe/Madrid")
+        fun entry(id: String, at: String) = HistoryEntry(id, "p", "P", "TIMER", "COMPLETED", 1,
+            java.time.Instant.parse(at).toEpochMilli(), null, null)
+        val days = byDay(listOf(entry("c", "2026-03-02T09:00:00Z"), entry("b", "2026-03-01T23:30:00Z"),
+            entry("a", "2026-03-01T12:00:00Z")), zone)
+        assertEquals(listOf("2026-03-02", "2026-03-01"), days.keys.map { it.toString() })
+        assertEquals(listOf("c", "b"), days.values.first().map { it.generation })
+    }
 
     private fun reading(event: ProviderEvent?) = (event as ProviderEvent.Observed).value.reading as Reading.Charging
 }

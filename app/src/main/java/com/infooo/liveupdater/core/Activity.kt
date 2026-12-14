@@ -6,6 +6,8 @@ enum class Phase { TIMER, FOCUS, BREAK }
 enum class Pill { WATTS, PERCENT, TIME }
 enum class Operation { DOWNLOAD, UPLOAD, OTHER }
 enum class Plug { AC, USB, WIRELESS, DOCK, OTHER }
+/** What distinguishes one activity of a kind from another, for its icon and title. */
+enum class Variant { DOWNLOAD, UPLOAD, FOCUS, BREAK }
 
 sealed interface Reading {
     val kind: Kind
@@ -42,6 +44,24 @@ sealed interface Reading {
         override val kind = Kind.CHARGING
     }
 }
+
+val Reading.variant: Variant?
+    get() = when (this) {
+        is Reading.Progress -> when (operation) {
+            Operation.DOWNLOAD -> Variant.DOWNLOAD
+            Operation.UPLOAD -> Variant.UPLOAD
+            Operation.OTHER -> null
+        }
+        is Reading.Timer -> when (phase) {
+            Phase.FOCUS -> Variant.FOCUS
+            Phase.BREAK -> Variant.BREAK
+            Phase.TIMER -> null
+        }
+        is Reading.Charging -> null
+    }
+
+/** Android removes a timer update at its deadline on its own clock, so "about now" counts as past. */
+fun timerExpired(deadline: Long, now: Long) = now >= deadline - TIMER_TOLERANCE_MS
 
 data class Observation(
     val key: String,
@@ -80,5 +100,6 @@ fun interface ActivityProvider {
 }
 
 const val SECOND_MS = 1_000L
+private const val TIMER_TOLERANCE_MS = 500L
 const val MINUTE_MS = 60 * SECOND_MS
 const val RETENTION_MS = 7 * 24 * 60 * MINUTE_MS

@@ -10,13 +10,12 @@
     <string name="focus">Focus timer</string>
     <string name="break_time">Break timer</string>
     <string name="paused">Paused</string>
-    <string name="unit_watts">%1$s W</string>
+    <string name="unit_watts">%1$s\u00A0W</string>
     <string name="unit_volts">%1$s V</string>
     <string name="unit_temperature">%1$s °C</string>
     <string name="minutes">%1$d min</string>
     <string name="reading_separator">" · "</string>
-    <string name="eta_reading">Estimated time remaining · %1$d min</string>
-    <string name="power_unavailable">Net battery power unavailable</string>
+    <string name="power_unavailable">Power unavailable</string>
     <string name="plug_ac">AC power</string>
     <string name="plug_usb">USB power</string>
     <string name="plug_wireless">Wireless charging</string>
@@ -52,8 +51,8 @@
     <string name="no_history">No history yet</string>
     <string name="clear_history">Clear history</string>
     <string name="clear_confirm">Delete all saved activity history?</string>
-    <string name="average">Average net power · %1$s W</string>
-    <string name="peak">Peak net power · %1$s W</string>
+    <string name="average">Average %1$s\u00A0W</string>
+    <string name="peak">peak %1$s\u00A0W</string>
     <string name="completed">Completed</string>
     <string name="canceled">Canceled</string>
     <string name="unknown">Ended · outcome unknown</string>
@@ -68,4 +67,17 @@
     <string name="waiting_source">Waiting for the source app</string>
     <string name="waiting_observation">Not being observed right now</string>
     <string name="settings_unreadable">Saved settings could not be read. Close and reopen the app.</string>
+    <string name="activities_section">Activities</string>
+    <string name="apps_section">Apps</string>
+    <string name="apps_summary">Detected: %1$d · excluded: %2$d</string>
+    <string name="card_percent_support">Android already shows it while charging</string>
+    <string name="listener_title">Notification access</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="live_updates_title">Live Updates</string>
+    <string name="net_power">Net battery power</string>
+    <string name="full_in">full in %1$d min</string>
+    <string name="full_in_only">Full in %1$d min</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="peak_only">Peak %1$s\u00A0W</string>
 </resources>

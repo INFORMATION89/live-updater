@@ -86,6 +86,19 @@ class Charging(private val packageName: String, private val label: String) {
         return ProviderEvent.Observed(Observation(KEY, packageName, label, reading))
     }
 
+    /** Sampling interval of the latest sample, if there is one. */
+    val interval: Long? get() = lastSample?.interval
+
+    /** A reading older than two sampling intervals is unavailable rather than current. */
+    fun expire(now: Long): ProviderEvent? {
+        val sample = lastSample ?: return null
+        val reading = lastReading ?: return null
+        if (now - sample.at <= sample.interval * 2 || (reading.watts == null && reading.etaMs == null)) return null
+        val stale = reading.copy(watts = null, etaMs = null)
+        lastReading = stale
+        return ProviderEvent.Observed(Observation(KEY, packageName, label, stale))
+    }
+
     fun reset() {
         lastSample = null
         lastValidAt = null

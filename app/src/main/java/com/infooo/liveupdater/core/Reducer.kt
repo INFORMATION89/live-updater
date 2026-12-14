@@ -69,7 +69,11 @@ class Reducer(
         val final = if (charging == null) session else session.copy(
             observation = session.observation.copy(reading = charging),
         )
-        onTerminal(Terminal(final, outcome, ((session.lostAt ?: monotonic()) - session.startedAt).coerceAtLeast(0)))
+        val observedUntil = session.lostAt ?: monotonic()
+        // A countdown that ended during deep sleep is not credited with the time until wake.
+        val deadline = (session.observation.reading as? Reading.Timer)?.deadline
+        val endedAt = if (deadline == null) observedUntil else minOf(observedUntil, deadline)
+        onTerminal(Terminal(final, outcome, (endedAt - session.startedAt).coerceAtLeast(0)))
     }
 
     fun endMatching(predicate: (Observation) -> Boolean) {

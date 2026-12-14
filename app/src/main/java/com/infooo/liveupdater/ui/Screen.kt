@@ -5,10 +5,13 @@ import android.widget.ImageView
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,17 +23,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.infooo.liveupdater.Access
 import com.infooo.liveupdater.R
 import com.infooo.liveupdater.Runtime
 import com.infooo.liveupdater.core.*
-import com.infooo.liveupdater.data.HistoryEntry
 import com.infooo.liveupdater.data.Options
+import com.infooo.liveupdater.notifications.activityIcon
 import com.infooo.liveupdater.notifications.icon
 import com.infooo.liveupdater.notifications.title
 import java.text.NumberFormat
@@ -79,6 +81,7 @@ internal fun LiveUpdaterScreen(
     LaunchedEffect(tab) { if (tab == Tab.HISTORY) runtime.pruneHistory() }
     val history = if (tab == Tab.HISTORY) runtime.history.collectAsStateWithLifecycle(emptyList()).value else emptyList()
     BackHandler(apps || lab) { apps = false; lab = false }
+    val permissions = permissions(access, listenerSettings, notificationSettings, promotionSettings)
     LiveUpdaterTheme {
         Scaffold(
             topBar = {
@@ -108,80 +111,106 @@ internal fun LiveUpdaterScreen(
         ) { insets ->
             BoxWithConstraints(Modifier.fillMaxSize().padding(insets), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
                 val width = minOf(maxWidth, contentWidth)
-                LazyColumn(
-                    Modifier.width(width).fillMaxHeight(),
-                    contentPadding = PaddingValues(spacing),
-                    verticalArrangement = Arrangement.spacedBy(spacing),
-                ) {
-                    if (!ready) {
-                        item {
-                            if (storageIssue) Text(stringResource(R.string.settings_unreadable), color = MaterialTheme.colorScheme.error)
-                            else CircularProgressIndicator()
-                        }
-                    } else if (!options.setupDone) {
-                        item { Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge) }
-                        permissions(access, listenerSettings, notificationSettings, promotionSettings)
-                        item {
-                            Button(onClick = { runtime.save { finishSetup() } }) { Text(stringResource(R.string.continue_setup)) }
-                        }
-                    } else if (lab) {
-                        labContent { lab = false }
-                    } else if (apps) {
-                        item { TextButton(onClick = { apps = false }) { Text(stringResource(R.string.back)) } }
-                        appPreferences(runtime, options)
-                    } else {
-                        if (storageIssue) item { Text(stringResource(R.string.storage_issue), color = MaterialTheme.colorScheme.error) }
-                        when (tab) {
-                            Tab.HOME -> {
-                                item { Text(stringResource(R.string.active_activities), style = MaterialTheme.typography.titleLarge) }
-                                if (sessions.isEmpty()) item { Text(stringResource(R.string.no_activities)) }
-                                items(sessions.values.toList(), key = { it.generation }) { session ->
-                                    val observation = session.observation
-                                    ActivityCard(
-                                        observation.reading.icon(),
-                                        stringResource(observation.reading.kind.title()),
-                                        onClick = { detail = session.generation },
-                                    ) {
-                                        if (observation.reading.kind != Kind.CHARGING) Text(observation.label)
-                                        ReadingContent(observation.reading)
-                                        // Say why there is no Live Update; never imply that Android shows one.
-                                        when {
-                                            session.suppressed -> Text(stringResource(R.string.dismissed))
-                                            session.lostAt != null -> Text(stringResource(R.string.waiting_observation))
-                                            session.held -> Text(stringResource(R.string.waiting_source))
-                                            !access.notifications || !access.promotion ->
-                                                Text(stringResource(R.string.dashboard_only))
+                // Each screen keeps its own scroll position instead of inheriting the previous one.
+                key(tab, apps, lab) {
+                    LazyColumn(
+                        Modifier.width(width).fillMaxHeight(),
+                        state = rememberLazyListState(),
+                        contentPadding = PaddingValues(spacing),
+                        verticalArrangement = Arrangement.spacedBy(spacing),
+                    ) {
+                        if (!ready) {
+                            item {
+                                if (storageIssue) Text(stringResource(R.string.settings_unreadable), color = MaterialTheme.colorScheme.error)
+                                else CircularProgressIndicator()
+                            }
+                        } else if (!options.setupDone) {
+                            item { Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge) }
+                            item { PermissionSection(permissions) }
+                            item {
+                                Button(onClick = { runtime.save { finishSetup() } }) { Text(stringResource(R.string.continue_setup)) }
+                            }
+                        } else if (lab) {
+                            labContent { lab = false }
+                        } else if (apps) {
+                            item { TextButton(onClick = { apps = false }) { Text(stringResource(R.string.back)) } }
+                            appPreferences(runtime, options)
+                        } else {
+                            if (storageIssue) item { Text(stringResource(R.string.storage_issue), color = MaterialTheme.colorScheme.error) }
+                            when (tab) {
+                                Tab.HOME -> {
+                                    item { Heading(stringResource(R.string.active_activities)) }
+                                    if (sessions.isEmpty()) item { Text(stringResource(R.string.no_activities)) }
+                                    items(sessions.values.toList(), key = { it.generation }) { session ->
+                                        val observation = session.observation
+                                        ActivityCard(
+                                            observation.reading.icon,
+                                            stringResource(observation.reading.title),
+                                            onClick = { detail = session.generation },
+                                        ) {
+                                            if (observation.reading.kind != Kind.CHARGING) Text(observation.label)
+                                            ReadingContent(observation.reading, stale = session.lostAt != null,
+                                                showPercent = options.cardPercent)
+                                            // Say why there is no Live Update; never imply that Android shows one.
+                                            when {
+                                                session.suppressed -> Text(stringResource(R.string.dismissed))
+                                                session.lostAt != null -> Text(stringResource(R.string.waiting_observation))
+                                                session.held -> Text(stringResource(R.string.waiting_source))
+                                                !access.notifications || !access.promotion ->
+                                                    Text(stringResource(R.string.dashboard_only))
+                                            }
                                         }
                                     }
-                                }
-                                permissions(access, listenerSettings, notificationSettings, promotionSettings)
-                            }
-                            Tab.HISTORY -> {
-                                item {
-                                    TextButton(onClick = { clear = true }) { Text(stringResource(R.string.clear_history)) }
-                                }
-                                item { Text(stringResource(R.string.history_retention)) }
-                                if (history.isEmpty()) item { Text(stringResource(R.string.no_history)) }
-                                items(history, key = { it.generation }) { HistoryRow(it) }
-                            }
-                            Tab.SETTINGS -> {
-                                items(Kind.entries, key = { it.name }) { kind ->
-                                    SettingSwitch(stringResource(kind.title()), kind in options.enabled) {
-                                        runtime.save { setProvider(kind, it) }
+                                    items(permissions.filterNot { it.granted }, key = { it.title }) {
+                                        MissingPermissionCard(it)
                                     }
                                 }
-                                item { PillOptions(options.pill) { runtime.save { setPill(it) } } }
-                                item {
-                                    SettingSwitch(stringResource(R.string.card_percent), options.cardPercent) {
-                                        runtime.save { setCardPercent(it) }
+                                Tab.HISTORY -> {
+                                    item {
+                                        TextButton(onClick = { clear = true }) { Text(stringResource(R.string.clear_history)) }
                                     }
+                                    item { Text(stringResource(R.string.history_retention)) }
+                                    if (history.isEmpty()) item { Text(stringResource(R.string.no_history)) }
+                                    historyDays(history)
                                 }
-                                item {
-                                    OutlinedButton(onClick = { apps = true }) { Text(stringResource(R.string.detected_apps)) }
+                                Tab.SETTINGS -> {
+                                    item("activities") {
+                                        Section(R.string.activities_section) {
+                                            Kind.entries.forEach { kind ->
+                                                SwitchRow(stringResource(kind.title()), kind in options.enabled,
+                                                    icon = activityIcon(kind)) { runtime.save { setProvider(kind, it) } }
+                                            }
+                                        }
+                                    }
+                                    item("charging") {
+                                        Section(R.string.charging) {
+                                            PillOptions(options.pill) { runtime.save { setPill(it) } }
+                                            SwitchRow(stringResource(R.string.card_percent), options.cardPercent,
+                                                supporting = stringResource(R.string.card_percent_support)) {
+                                                runtime.save { setCardPercent(it) }
+                                            }
+                                        }
+                                    }
+                                    item("apps") {
+                                        Section(R.string.apps_section) {
+                                            ListItem(
+                                                headlineContent = { Text(stringResource(R.string.detected_apps)) },
+                                                supportingContent = {
+                                                    Text(stringResource(R.string.apps_summary, options.detected.size,
+                                                        options.excluded.size))
+                                                },
+                                                leadingContent = { Icon(painterResource(R.drawable.ic_apps), null) },
+                                                colors = rowColors(),
+                                                modifier = Modifier.clickable(role = Role.Button) { apps = true },
+                                            )
+                                        }
+                                    }
+                                    item("permissions") {
+                                        PermissionSection(permissions, stringResource(R.string.charging_recovery))
+                                    }
+                                    item { Text(stringResource(R.string.privacy_help)) }
+                                    item { LabEntry { lab = true } }
                                 }
-                                permissions(access, listenerSettings, notificationSettings, promotionSettings)
-                                item { Text(stringResource(R.string.privacy_help)) }
-                                item { LabEntry { lab = true } }
                             }
                         }
                     }
@@ -204,12 +233,14 @@ internal fun LiveUpdaterScreen(
             val observation = sessions.values.firstOrNull { it.generation == tag }?.observation
             AlertDialog(
                 onDismissRequest = { detail = null },
-                title = { Text(stringResource(observation?.reading?.kind?.title() ?: R.string.active_activities)) },
+                icon = observation?.let { { Icon(painterResource(it.reading.icon), null) } },
+                title = { Text(stringResource(observation?.reading?.title ?: R.string.active_activities)) },
                 text = {
                     if (observation == null) Text(stringResource(R.string.no_activities))
                     else Column(verticalArrangement = Arrangement.spacedBy(relatedSpacing)) {
                         Text(observation.label)
-                        ReadingContent(observation.reading, detailed = true)
+                        ReadingContent(observation.reading, detailed = true,
+                            stale = sessions.values.any { it.generation == tag && it.lostAt != null })
                         if (sourceUnavailable) Text(stringResource(R.string.source_unavailable))
                     }
                 },
@@ -220,25 +251,6 @@ internal fun LiveUpdaterScreen(
                     { TextButton(onClick = { if (runtime.launchSource(tag)) detail = null else sourceUnavailable = true }) { Text(stringResource(R.string.open_source)) } }
                 } else null,
             )
-        }
-    }
-}
-
-private fun LazyListScope.permissions(access: Access, listener: () -> Unit, notices: () -> Unit, promotion: () -> Unit) {
-    item("permissions") {
-        Column(verticalArrangement = Arrangement.spacedBy(relatedSpacing)) {
-            Text(stringResource(R.string.permissions), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(when {
-                access.connected -> R.string.listener_connected
-                access.listener -> R.string.listener_disconnected
-                else -> R.string.listener_explanation
-            }))
-            OutlinedButton(listener) { Text(stringResource(R.string.listener_settings)) }
-            Text(stringResource(if (access.notifications) R.string.notifications_allowed else R.string.notifications_explanation))
-            OutlinedButton(notices) { Text(stringResource(R.string.notification_settings)) }
-            Text(stringResource(if (access.promotion) R.string.promotion_allowed else R.string.promotion_explanation))
-            OutlinedButton(promotion) { Text(stringResource(R.string.promotion_settings)) }
-            Text(stringResource(R.string.charging_recovery))
         }
     }
 }
@@ -255,41 +267,34 @@ private fun LazyListScope.appPreferences(runtime: Runtime, options: Options) {
                 null
             }
         }
+        val tracked = packageName !in options.excluded
         ListItem(
             headlineContent = { Text(label) },
             supportingContent = { Text(packageName) },
+            modifier = Modifier.toggleable(tracked, role = Role.Switch) {
+                runtime.save { setExcluded(packageName, !it) }
+            },
             leadingContent = {
                 if (icon == null) Icon(painterResource(R.drawable.ic_apps), null)
                 else AndroidView(factory = { ctx -> ImageView(ctx).apply { setImageDrawable(icon) } },
                     modifier = Modifier.size(identitySize))
             },
-            trailingContent = {
-                Switch(
-                    checked = packageName !in options.excluded,
-                    onCheckedChange = { runtime.save { setExcluded(packageName, !it) } },
-                    modifier = Modifier.semantics { contentDescription = label },
-                )
-            },
+            trailingContent = { Switch(checked = tracked, onCheckedChange = null) },
         )
     }
     item {
-        SettingSwitch(stringResource(R.string.dismiss_sources), false, enabled = false) {}
-        Text(stringResource(R.string.dismiss_explanation))
+        Card(Modifier.fillMaxWidth()) {
+            SwitchRow(stringResource(R.string.dismiss_sources), false,
+                supporting = stringResource(R.string.dismiss_explanation), enabled = false) {}
+        }
     }
-}
-
-@Composable
-private fun SettingSwitch(label: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
-    ListItem(headlineContent = { Text(label) }, trailingContent = {
-        Switch(checked = checked, onCheckedChange = change, enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = label })
-    })
 }
 
 @Composable
 private fun PillOptions(selected: Pill, change: (Pill) -> Unit) {
     Column {
-        Text(stringResource(R.string.pill), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.pill), Modifier.padding(spacing).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium)
         Pill.entries.forEach { pill ->
             val label = stringResource(when (pill) {
                 Pill.WATTS -> R.string.watts
@@ -299,6 +304,7 @@ private fun PillOptions(selected: Pill, change: (Pill) -> Unit) {
             ListItem(
                 headlineContent = { Text(label) },
                 leadingContent = { RadioButton(pill == selected, onClick = null) },
+                colors = rowColors(),
                 modifier = Modifier.selectable(pill == selected, role = Role.RadioButton, onClick = { change(pill) }),
             )
         }
@@ -306,7 +312,12 @@ private fun PillOptions(selected: Pill, change: (Pill) -> Unit) {
 }
 
 @Composable
-private fun ReadingContent(reading: Reading, detailed: Boolean = false) {
+private fun ReadingContent(
+    reading: Reading,
+    detailed: Boolean = false,
+    stale: Boolean = false,
+    showPercent: Boolean = false,
+) {
     if (reading.paused) Text(stringResource(R.string.paused))
     when (reading) {
         is Reading.Progress -> {
@@ -321,10 +332,9 @@ private fun ReadingContent(reading: Reading, detailed: Boolean = false) {
         }
         is Reading.Timer -> {
             val deadline = reading.deadline
-            Text(stringResource(reading.phase.title()))
             if (deadline != null) {
                 val color = MaterialTheme.colorScheme.onSurface.toArgb()
-                val size = MaterialTheme.typography.bodyLarge.fontSize.value
+                val size = MaterialTheme.typography.headlineMedium.fontSize.value
                 AndroidView(
                     factory = { ctx ->
                         android.widget.Chronometer(ctx).apply {
@@ -343,50 +353,54 @@ private fun ReadingContent(reading: Reading, detailed: Boolean = false) {
                 )
             }
         }
-        is Reading.Charging -> {
-            Text(reading.watts?.let { stringResource(R.string.unit_watts, number(it)) } ?: stringResource(R.string.power_unavailable))
-            reading.etaMs?.let { Text(stringResource(R.string.eta_reading, (it + MINUTE_MS - 1) / MINUTE_MS)) }
-            if (detailed) {
-                reading.percent?.let { Text(percentText(it)) }
-                Text(stringResource(when (reading.plug) {
-                    Plug.AC -> R.string.plug_ac
-                    Plug.USB -> R.string.plug_usb
-                    Plug.WIRELESS -> R.string.plug_wireless
-                    Plug.DOCK -> R.string.plug_dock
-                    Plug.OTHER -> R.string.plug_other
-                }))
-                reading.voltageMv?.let { Text(stringResource(R.string.unit_volts, number(it / 1000.0))) }
-                reading.temperatureTenths?.let { Text(stringResource(R.string.unit_temperature, number(it / 10.0))) }
-            }
-        }
+        is Reading.Charging -> ChargingContent(reading, detailed, stale, showPercent)
     }
 }
 
+/** Net power is the headline; an old or missing measurement is never shown as current. */
 @Composable
-private fun HistoryRow(entry: HistoryEntry) {
-    val kind = Kind.entries.first { it.name == entry.kind }
-    val outcome = when (Outcome.entries.first { it.name == entry.outcome }) {
-        Outcome.COMPLETED -> R.string.completed
-        Outcome.CANCELED -> R.string.canceled
-        Outcome.ENDED_UNKNOWN -> R.string.unknown
-    }
-    ActivityCard(kind.icon(), stringResource(kind.title())) {
-        Text(entry.appLabel)
-        Text(stringResource(outcome))
-        Text(durationText(entry.durationMs))
-        entry.averageWatts?.let { Text(stringResource(R.string.average, number(it))) }
-        entry.peakWatts?.let { Text(stringResource(R.string.peak, number(it))) }
+private fun ChargingContent(reading: Reading.Charging, detailed: Boolean, stale: Boolean, showPercent: Boolean) {
+    val watts = reading.watts.takeUnless { stale }
+    val minutes = reading.etaMs.takeUnless { stale }?.let { (it + MINUTE_MS - 1) / MINUTE_MS }
+    Text(
+        watts?.let { stringResource(R.string.unit_watts, power(it)) } ?: stringResource(R.string.power_unavailable),
+        style = MaterialTheme.typography.headlineMedium,
+    )
+    val before = listOfNotNull(
+        watts?.let { stringResource(R.string.net_power) },
+        reading.percent?.takeIf { showPercent && !detailed }?.let { percentText(it) },
+    )
+    val line = before + listOfNotNull(
+        minutes?.let { stringResource(if (before.isEmpty()) R.string.full_in_only else R.string.full_in, it) },
+    )
+    if (line.isNotEmpty()) Text(line.joinToString(stringResource(R.string.reading_separator)))
+    if (detailed) {
+        reading.percent?.let { Text(percentText(it)) }
+        Text(stringResource(when (reading.plug) {
+            Plug.AC -> R.string.plug_ac
+            Plug.USB -> R.string.plug_usb
+            Plug.WIRELESS -> R.string.plug_wireless
+            Plug.DOCK -> R.string.plug_dock
+            Plug.OTHER -> R.string.plug_other
+        }))
+        reading.voltageMv?.let { Text(stringResource(R.string.unit_volts, number(it / 1000.0))) }
+        reading.temperatureTenths?.let { Text(stringResource(R.string.unit_temperature, number(it / 10.0))) }
     }
 }
-
-@Composable
-private fun durationText(durationMs: Long): String =
-    formatDuration(durationMs, LocalConfiguration.current.locales[0])
 
 @Composable
 private fun percentText(value: Int): String {
     val locale = LocalConfiguration.current.locales[0]
     return NumberFormat.getPercentInstance(locale).format(value / 100.0)
+}
+
+@Composable
+private fun power(value: Double): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = 1
+        maximumFractionDigits = 1
+    }.format(value)
 }
 
 @Composable

@@ -1,8 +1,8 @@
 # Issue dispositions
 
-Consolidates the 2026-12-05 device review (LU) and source audit (A, D); the original texts are in git history (`KNOWN_ISSUES.md` and `AUDIT.md` before 2026-12-14). Code evidence is commit `073a7a1` and the correction commit after it.
+Consolidates the 2026-12-05 device review (LU) and source audit (A, D); the original texts are in git history (`KNOWN_ISSUES.md` and `AUDIT.md` before 2026-12-14). Code evidence is the stabilization commits on this branch, latest "Implement the approved MVP design batch".
 
-Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `DeviceTest` (5 tests) or a manual run on an Android 36.1 Google APIs arm64 emulator. Neither is device evidence.
+Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `DeviceTest` (9 tests) or a manual run on an Android 36.1 Google APIs arm64 emulator. Neither is device evidence.
 
 ## Fixed and verified (JVM or emulator)
 
@@ -15,7 +15,7 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `
 | A07 | Malformed and clock-time countdowns rejected. A paused timer has no remaining time and no notification. | JVM |
 | A08 | Invalid current shows unavailable at once; a missing plug value is not an unplug (untested, in `BatteryApi`); unknown status neither pauses nor resumes. | JVM |
 | A10 | Open History expires rows at the boundary; no background wake. Room insert, conflict, expiry, clear. | JVM, EMU |
-| A12 | Download/upload icons from the source's own wording; generic sync otherwise. History keeps one "transfer" kind. | JVM, EMU chip |
+| A12 | Download/upload icons from the source's own wording; generic sync otherwise. History stores the direction since database version 2. | JVM, EMU chip |
 | LU-11 | Charging card omits percentage unless chosen in Settings. | EMU |
 | LU-13 | No ordinary notification is posted. Paused charging is withdrawn and the same session resumes; full removes it. | EMU (test and `dumpsys`) |
 | LU-03 | Google Sans Flex (OFL) applied to the whole Material type scale and the in-app chronometer. Notification fonts belong to Android. | EMU screenshots |
@@ -33,17 +33,16 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `
 | A14 | Failed snapshot means "unknown", not "all gone"; snoozed notifications are included in reconciliation and hidden without ending; unreadable extras are missing evidence. | `SourceListener` itself has no automated test; runtime tests inject sources. |
 | D07, D09 | Lab cards with sliders, pause/resume, real monotonic clock, timer expiry, per-activity posted/promoted flags, 15-minute timeout. | Lock screen, timeout expiry, process-death cleanup, manual swipe. |
 | LU-01 | Small icons are correct in the emulator chip. The shade shows the app's launcher bell, which is Android's app identity. | Pixel rendering. Launcher art is decision 4. |
-| LU-05, D03 | History uses the same cards as Home, with one icon per kind: download and upload show the generic icon because direction is not stored. | Duplicate or zero-second Granola entries are not reproduced; no duration filter was added. Grouping is decision 2. |
+| LU-05, D03 | History has day headings; each card shows app, end time, outcome, duration and charging power. Download, upload, focus and break are stored (database version 2, migration tested). | Duplicate or zero-second Granola entries are not reproduced on a device. |
 | LU-09 | Native ProgressStyle unchanged; in-app Material 3 indicators stay separate. | Pixel rendering. |
 | LU-12 | Native sources are skipped, paused and unpromotable states are dashboard-only. | Per-app comparison on a real phone. |
 
 ## Known limits found by review
 
+- Countdowns carry an Android timeout, so the update is removed on time even in deep sleep; the in-app session and history row are closed by the next wake, delete intent or time change.
+- With no notification listener, a removal is only known from the delete intent. If the app resumes before it arrives, a just-dismissed update may be posted again once.
 - Without notification access, charging is observed only while the app is open. An unplug and replug in between is not seen, so a dismissal can carry into the next plug-in.
 - Opening the source app now delegates the background-start permission on tap; not exercised on a device.
-- A timer's expiry job does not advance in deep sleep, so a chronometer can briefly run below zero after wake.
-- History durations keep zero units after the first nonzero one ("3 hr, 0 min, 0 sec").
-- Missing updates are reposted on lifecycle events. If the app resumes between a swipe and delivery of its delete intent, a just-dismissed update may return once. Not reproduced; see the device checklist.
 
 ## Unresolved
 
@@ -53,13 +52,24 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (28 tests). **EMU** = `
 
 **Blocked: Material 3 Expressive (D01, LU-10).** Checked 2026-12-14: stable `material3` 1.5.0 declares `minCompileSdk=37` and `minAndroidGradlePluginVersion=9.1.0`. The project stays on 1.4.0, where the Expressive theme is internal. No custom substitute.
 
-## Owner decisions (nothing below is implemented)
+## Owner decisions (approved 2026-12-14, implemented)
 
-1. **Expressive** — (a) stay on 1.4.0 until after Alpha (recommended); (b) a separate upgrade task: compileSdk 37, AGP 9.x, Gradle and Kotlin to match, Compose 1.12.
-2. **History layout** (D03) — (a) keep individual cards, add day headings (recommended); (b) one grouped list per day; (c) keep as is.
-3. **Activity colors** (LU-02, D02) — (a) dynamic color only, icons and text distinguish (current); (b) fixed accents harmonized with dynamic color: charging green, transfer blue, timer amber.
-4. **Launcher icon** — (a) keep the temporary bell until branding; (b) switch to another official symbol, for example `sync`.
-5. **Settings and permissions** (D04, D05) — (a) group into sections and show permissions on Home only when something is missing, with net power as the charging card headline and the estimate secondary (recommended); (b) keep as is.
-6. **Opting out** — excluding an app or turning off a provider drops its active sessions without a history entry; no document specifies this. (a) keep (recommended); (b) end them as outcome unknown, as revocation does.
+1. Stay on Material3 1.4.0 until after Alpha; see "Deferred upgrades" in PLAN.md.
+2. History keeps individual cards, with day headings.
+3. Activity colours stay dynamic; icons and text distinguish activities.
+4. Launcher icon unchanged.
+5. Settings are grouped into Activities, Charging, Apps and Permissions. Home shows a permission card only for what is missing. Net power is the charging card headline.
+6. Opting out: excluding an app or turning off a provider removes its sessions and Live Updates with no history entry (tested).
 
-Emulator screenshots of running Compose for decisions 2–5 (scratch build, not committed) were delivered with the Opus review in `build/deliverables/review/`.
+## Icon audit
+
+| Activity | Chip and small icon | Home, details, History, Lab |
+|---|---|---|
+| Charging | battery_charging_full | same |
+| Download | download | same |
+| Upload | upload | same |
+| Other progress | sync | same |
+| Timer, focus | timer | same |
+| Break | coffee | same |
+
+Settings switches show the kind icon (battery, sync, timer). A paused activity keeps its icon and says "Paused" in the app; it has no notification. Android tints the small icon and shows the launcher icon as the app's identity in the shade header; neither can be changed.

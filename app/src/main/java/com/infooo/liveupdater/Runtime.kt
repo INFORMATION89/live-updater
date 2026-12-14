@@ -81,6 +81,7 @@ internal class Runtime(
     private val timeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             pruneHistory()
+            expireTimers()
             reconcileSources(timeChanged = true)
             render(force = true)
         }
@@ -163,6 +164,7 @@ internal class Runtime(
 
     fun refresh() {
         if (!ready.value) return
+        expireTimers()
         val previous = access.value
         val granted = listenerGranted()
         val next = Access(granted, granted && sourceSnapshot != null, publisher.canPost(), publisher.canPromote())
@@ -365,6 +367,16 @@ internal class Runtime(
         if (!reconciling) render()
     }
 
+    /** Ends countdowns whose deadline passed while the expiry job could not run. */
+    fun expireTimers() {
+        if (!ready.value) return
+        val now = SystemClock.elapsedRealtime()
+        reducer.endMatching { observation ->
+            (observation.reading as? Reading.Timer)?.deadline?.let { timerExpired(it, now) } == true
+        }
+        render()
+    }
+
     fun dismiss(tag: String) {
         if (!ready.value) {
             if (earlyDismissals.size < MAX_ACTIVE) earlyDismissals.add(tag)
@@ -441,7 +453,7 @@ internal class Runtime(
         enqueueHistory {
             historyDao.insert(HistoryEntry(session.generation, observation.packageName, observation.label,
                 observation.reading.kind.name, terminal.outcome.name, terminal.durationMs, now,
-                battery?.averageWatts, battery?.peakWatts))
+                battery?.averageWatts, battery?.peakWatts, observation.reading.variant?.name))
             historyDao.expire(historyCutoff(now))
         }
     }
