@@ -7,7 +7,7 @@ Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5
 - `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds one unpushed commit with the Pixel acceptance fixes; no further CI run is authorized.
 - Pixel acceptance fixes (Claude Sonnet 5.5, findings by Claude Opus 5.5): a transfer named only in the notification sub-text is detected; each Live Update carries its activity icon as the large icon; one or two missing current samples no longer switch the chip from watts to percentage (likely cause from code reading, not proven on a device). Emulator shade screenshots: `build/deliverables/screenshots-shade/`.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
-- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-<fix commit>.apk` (not committed). Version 0.1.0, unchanged.
+- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-b49dbee.apk` (not committed), SHA-256 `a23b1319c3a2dbe52ada34586c4377862873e85e5a54c0f077250abadeb4df5b`. Version 0.1.0, unchanged.
 
 ## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 
