@@ -13,7 +13,7 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `
 | A04 | Clearing history keeps active dismissals; they survive reconnect and a new `Runtime` over the same settings. A killed process was not tested. | EMU |
 | A06 | Completion/cancel wording must close its clause, without negation or partial counts, from a source no longer ongoing; any mention of failure or a pause leaves the outcome unknown. EN/ES, limited to the tested phrasings. | JVM |
 | A07 | Malformed and clock-time countdowns rejected. A paused timer has no remaining time and no notification. | JVM |
-| A08 | Invalid current shows unavailable at once; a missing plug value is not an unplug (untested, in `BatteryApi`); unknown status neither pauses nor resumes. | JVM |
+| A08 | A single invalid current keeps the last smoothed value for up to two sampling intervals, then shows unavailable; a missing plug value is not an unplug (untested, in `BatteryApi`); unknown status neither pauses nor resumes. | JVM |
 | A10 | Open History expires rows at the boundary; no background wake. Room insert, conflict, expiry, clear. | JVM, EMU |
 | A12 | Download/upload icons from the source's own wording; generic sync otherwise. History stores the direction since database version 2. | JVM, EMU chip |
 | LU-11 | Charging card omits percentage unless chosen in Settings. | EMU |
@@ -32,7 +32,7 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `
 | A11 | Failed settings reads retry, then stop processing, also after startup, instead of using defaults; a corrupt file returns to setup. | No test injects a read failure. |
 | A14 | Failed snapshot means "unknown", not "all gone"; snoozed notifications are included in reconciliation and hidden without ending; unreadable extras are missing evidence. | `SourceListener` itself has no automated test; runtime tests inject sources. |
 | D07, D09 | Lab cards with sliders, pause/resume, real monotonic clock, timer expiry, per-activity posted/promoted flags, 15-minute timeout. | Lock screen, timeout expiry, process-death cleanup, manual swipe. |
-| LU-01 | Small icons are correct in the emulator chip. The shade shows the app's launcher bell, which is Android's app identity. | Pixel rendering. Launcher art is decision 4. |
+| LU-01 | Small icons are correct in the chip. The shade's round identity icon is the launcher bell and cannot be changed; each Live Update also sets the activity icon as its large icon, in the system accent colour. | Pixel rendering of the large icon. Launcher art is decision 4. |
 | LU-05, D03 | History has day headings; each card shows app, end time, outcome, duration and charging power. Download, upload, focus and break are stored (database version 2, migration tested). | Duplicate or zero-second Granola entries are not reproduced on a device. |
 | LU-09 | Native ProgressStyle unchanged; in-app Material 3 indicators stay separate. | Pixel rendering. |
 | LU-12 | Native sources are skipped, paused and unpromotable states are dashboard-only. | Per-app comparison on a real phone. |
@@ -72,4 +72,4 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `
 | Timer, focus | timer | same |
 | Break | coffee | same |
 
-Settings switches show the kind icon (battery, sync, timer). A paused activity keeps its icon and says "Paused" in the app; it has no notification. Android tints the small icon and shows the launcher icon as the app's identity in the shade header; neither can be changed.
+Settings switches show the kind icon (battery, sync, timer). A paused activity keeps its icon and says "Paused" in the app; it has no notification. Android tints the small icon and draws the launcher icon as the round identity icon in the shade; that one cannot be changed. The activity icon is also set as the large icon (`values` and `values-night` system accent).

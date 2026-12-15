@@ -4,16 +4,17 @@ Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5
 
 ## State
 
-- `impl/mvp` (draft PR #1) holds the final MVP batch (`137b2b4`, `d863cc2`) on top of the review fixes, pushed once for the owner-authorized final CI run of this batch; see the PR Checks tab. Earlier runs 49339052956 (`a95fef2`) and 49341462328 (`1ac6a06`) passed.
+- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds one unpushed commit with the Pixel acceptance fixes; no further CI run is authorized.
+- Pixel acceptance fixes (Claude Sonnet 5.5, findings by Claude Opus 5.5): a transfer named only in the notification sub-text is detected; each Live Update carries its activity icon as the large icon; one or two missing current samples no longer switch the chip from watts to percentage (likely cause from code reading, not proven on a device). Emulator shade screenshots: `build/deliverables/screenshots-shade/`.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
-- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-d863cc2.apk` (not committed), SHA-256 `8f91a38512d3a9c84449a23746d1debec1fe0ed0d05e7fc66bc87ae09f60fa43`. Version 0.1.0, unchanged. Current emulator screenshots: `build/deliverables/screenshots-final/`.
+- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-<fix commit>.apk` (not committed). Version 0.1.0, unchanged.
 
 ## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 
-- `:app:testDebugUnitTest` 32 passed; `:app:lintDebug` 0 errors, 18 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
+- `:app:testDebugUnitTest` 37 passed; `:app:lintDebug` 0 errors, 18 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
 - `:app:connectedDebugAndroidTest` 9 passed on the `liveupdater-api36` emulator (`system-images;android-36.1;google_apis;arm64-v8a`). It needs a fresh install (`adb uninstall com.infooo.liveupdater` first). The older `android-36;default` image refuses Live Updates and fails these tests.
 - Both APKs: no INTERNET or accessibility permission. Release has no Lab strings or classes.
-- Claude Opus 5.5 re-ran unit (32) and emulator (9) tests, lint and both builds from a clean archive of `d863cc2`. The final CI run for this batch is authorized; any further run needs approval. No physical device test.
+- The permission and Lab-string inspection above predates the fixes; they add no permission or Lab code. Before them, Claude Opus 5.5 re-ran unit (32) and emulator (9) tests, lint and both builds from a clean archive of `d863cc2`. The final CI run for this batch is authorized; any further run needs approval. No physical device test.
 
 ## Behavior changes to know
 
@@ -41,7 +42,7 @@ Independent read-only review of `19cc19c..6ad18b3` by a second Claude Sonnet 5.5
 ## Next
 
 1. Update the PR description (needs `gh auth login`).
-2. Owner device pass. No merge or release before it.
+2. Owner device pass, including the three fixes on the Pixel. No merge or release before it.
 
 ## Final MVP batch (2026-12-14)
 

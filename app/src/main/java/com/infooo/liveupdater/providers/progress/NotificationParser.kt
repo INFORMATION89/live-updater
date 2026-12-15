@@ -55,6 +55,8 @@ data class Snapshot(
     val countdown: Boolean = false,
     val whenMs: Long = 0,
     val postedAtWall: Long? = null,
+    /** Evidence for the operation and pausing only; never stored, logged or displayed. */
+    val subText: String = "",
 )
 
 sealed interface Parsed {
@@ -73,23 +75,23 @@ class NotificationParser(private val ownPackage: String) {
         if (source.category in ignoredCategories) return Parsed.Reject
         val title = source.title.take(MAX_FIELD_LENGTH).lowercase()
         val message = source.text.take(MAX_FIELD_LENGTH).lowercase()
+        val detail = source.subText.take(MAX_FIELD_LENGTH).lowercase()
+        // Timers, percentages and outcomes read only the title and message.
         val text = "$title $message"
-        if (ignoredSubject.containsMatchIn(text)) return Parsed.Reject
-        val paused = pause.containsMatchIn(title) || pause.containsMatchIn(message)
+        if (ignoredSubject.containsMatchIn(text) || ignoredSubject.containsMatchIn(detail)) return Parsed.Reject
+        val paused = listOf(title, message, detail).any(pause::containsMatchIn)
         if (isTimer(text)) {
             terminal(source, title, message)?.let { return Parsed.Finished(it) }
             val timer = parseTimer(text, wall, elapsed, source.countdown, source.whenMs, paused, source.postedAtWall)
             return if (timer != null && source.ongoing) Parsed.Active(timer, reset.containsMatchIn(title)) else Parsed.Reject
         }
         val structured = source.indeterminate || (source.value != null && source.max != null)
-        if (!operation.containsMatchIn(text) && !(structured && source.category == "progress")) return Parsed.Reject
-        terminal(source, title, message)?.let { return Parsed.Finished(it) }
+        val described = operation.containsMatchIn(text) || (structured && source.category == "progress")
+        if (!described && !operation.containsMatchIn(detail)) return Parsed.Reject
+        if (described) terminal(source, title, message)?.let { return Parsed.Finished(it) }
         if (!source.ongoing) return Parsed.Reject
-        val direction = when {
-            download.containsMatchIn(text) -> Operation.DOWNLOAD
-            upload.containsMatchIn(text) -> Operation.UPLOAD
-            else -> Operation.OTHER
-        }
+        // The title and message outrank the sub-text.
+        val direction = direction(text) ?: direction(detail) ?: Operation.OTHER
         if (source.indeterminate) return Parsed.Active(Reading.Progress(null, paused, direction))
         if (source.max != null || source.value != null) {
             val max = source.max ?: return Parsed.Reject
@@ -114,6 +116,12 @@ class NotificationParser(private val ownPackage: String) {
             fields.any { completed.containsMatchIn(it) && !negation.containsMatchIn(it) } -> Outcome.COMPLETED
             else -> null
         }
+    }
+
+    private fun direction(field: String) = when {
+        download.containsMatchIn(field) -> Operation.DOWNLOAD
+        upload.containsMatchIn(field) -> Operation.UPLOAD
+        else -> null
     }
 
     private fun unfinished(field: String): Boolean =

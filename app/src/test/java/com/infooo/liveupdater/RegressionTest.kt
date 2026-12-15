@@ -75,6 +75,32 @@ class RegressionTest {
         assertEquals(Operation.OTHER, direction("Backup"))
     }
 
+    private fun storeShape(subText: String, title: String = "Orbit Garden", text: String = "4 seconds left") =
+        parser.parse(Snapshot("example.store", title, text, ongoing = true, value = 4_100, max = 10_000, subText = subText), 0, 0)
+
+    @Test fun subTextNamesTheOperation() {
+        for (word in listOf("Downloading", "Descargando")) {
+            val reading = (storeShape(word) as Parsed.Active).reading as Reading.Progress
+            assertEquals(word, Operation.DOWNLOAD, reading.operation)
+            assertEquals(word, 41, reading.percent)
+            assertFalse(word, reading.paused)
+        }
+        assertTrue(((storeShape("Download paused") as Parsed.Active).reading as Reading.Progress).paused)
+        assertEquals(Parsed.Reject, storeShape(""))
+        assertEquals(Parsed.Reject, storeShape("Orbit Studio"))
+    }
+
+    @Test fun subTextNeverCreatesTimersOrOutcomes() {
+        assertEquals(Parsed.Reject,
+            parser.parse(Snapshot("example.x", "Orbit", "Time left: 00:30", ongoing = true, subText = "Timer"), 0, 0))
+        assertEquals(Parsed.Reject,
+            parser.parse(Snapshot("example.x", "Setup complete", subText = "Downloading"), 0, 0))
+        assertEquals(Parsed.Reject,
+            parser.parse(Snapshot("example.x", "Orbit", ongoing = false, subText = "Download complete"), 0, 0))
+        assertEquals(Parsed.Reject, storeShape("Downloading", title = "Security alert"))
+        assertEquals(Parsed.Reject, storeShape("Verification code"))
+    }
+
     @Test fun nativeAndSecretSourcesYieldInsteadOfEnding() {
         val base = Snapshot("example.x", "Downloading", ongoing = true, value = 1, max = 2)
         assertEquals(Parsed.Yield, parser.parse(base.copy(native = true), 0, 0))
@@ -170,12 +196,45 @@ class RegressionTest {
         assertTrue(terminals.isEmpty())
     }
 
-    @Test fun invalidCurrentIsUnavailableImmediately() {
+    @Test fun singleDropoutKeepsTheLastValueOutOfTheAggregates() {
         val source = Charging("example", "Example")
         source.sample(sample(0))
-        assertNull(reading(source.sample(sample(1_000, current = Int.MIN_VALUE))).watts)
-        assertNull(reading(source.sample(sample(2_000, current = -5))).watts)
-        assertEquals(8.0, reading(source.sample(sample(3_000))).watts)
+        source.sample(sample(5_000))
+        val held = reading(source.sample(sample(10_000, current = Int.MIN_VALUE)))
+        assertEquals(8.0, held.watts)
+        val after = reading(source.sample(sample(15_000, current = 1_000_000)))
+        assertEquals(7.0, after.watts)
+        assertEquals(8.0, after.averageWatts)
+        assertEquals(8.0, after.peakWatts)
+    }
+
+    @Test fun sustainedDropoutBecomesUnavailable() {
+        val source = Charging("example", "Example")
+        source.sample(sample(0))
+        assertEquals(8.0, reading(source.sample(sample(5_000, current = -5))).watts)
+        assertEquals(8.0, reading(source.sample(sample(10_000, current = Int.MIN_VALUE))).watts)
+        assertNull(reading(source.sample(sample(15_000, current = Int.MIN_VALUE))).watts)
+        assertEquals(8.0, reading(source.sample(sample(20_000))).watts)
+    }
+
+    @Test fun heldValueExpiresFromItsMeasurement() {
+        val source = Charging("example", "Example")
+        source.sample(sample(0))
+        source.sample(sample(5_000, current = Int.MIN_VALUE))
+        assertNull(source.expire(10_000))
+        assertNull(reading(source.expire(10_001)).watts)
+    }
+
+    @Test fun pauseFullAndUnplugDropTheHeldValue() {
+        val source = Charging("example", "Example")
+        source.sample(sample(0))
+        assertNull(reading(source.sample(sample(1_000, charging = false))).watts)
+        assertNull(reading(source.sample(sample(2_000, current = Int.MIN_VALUE))).watts)
+        for (end in listOf(sample(4_000).copy(full = true), sample(4_000).copy(plug = null))) {
+            source.sample(sample(3_000))
+            source.sample(end)
+            assertNull(reading(source.sample(sample(5_000, current = Int.MIN_VALUE))).watts)
+        }
     }
 
     @Test fun unknownStatusNeitherStartsPausesNorResumes() {

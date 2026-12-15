@@ -89,6 +89,7 @@ class SourceListener : NotificationListenerService() {
                 packageName = sbn.packageName,
                 title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.take(MAX_FIELD_LENGTH)?.toString().orEmpty(),
                 text = extras?.getCharSequence(Notification.EXTRA_TEXT)?.take(MAX_FIELD_LENGTH)?.toString().orEmpty(),
+                subText = extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.take(MAX_FIELD_LENGTH)?.toString().orEmpty(),
                 category = notification.category,
                 ongoing = sbn.isOngoing,
                 native = notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0 ||

@@ -59,6 +59,7 @@ class DeviceTest {
             assertTrue("$reading", publisher.post(session(tag, reading), Pill.WATTS))
             waitUntil { publisher.matching(tag) }
             assertTrue("$reading promoted", publisher.promoted(tag))
+            assertNotNull("$reading large icon", manager.activeNotifications.first { it.tag == tag }.notification.getLargeIcon())
         }
         assertFalse(publisher.post(session("s3", charging(paused = true)), Pill.WATTS))
         waitUntil { !publisher.matching("s3") }

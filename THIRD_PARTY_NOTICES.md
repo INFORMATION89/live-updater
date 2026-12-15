@@ -20,7 +20,7 @@ The runtime dependency graph includes AndroidX Core, SavedState, ProfileInstalle
 
 ## Material Symbols
 
-Copyright Google LLC. Official Android VectorDrawable exports downloaded 2026-12-04 from the [Google Fonts Material Symbols catalog](https://fonts.google.com/icons). Apache-2.0, with the [upstream license](https://github.com/google/material-design-icons/blob/master/LICENSE) also included in this repository as [LICENSE](LICENSE). Variant: Rounded, optical size 24, weight 400, grade 0. The CDN endpoint does not expose a revision. Geometry is unchanged. The AppCompat-only tint attribute was removed so Compose can apply theme tint and Android can use the existing white alpha mask for small notification icons.
+Copyright Google LLC. Official Android VectorDrawable exports downloaded 2026-12-04 from the [Google Fonts Material Symbols catalog](https://fonts.google.com/icons). Apache-2.0, with the [upstream license](https://github.com/google/material-design-icons/blob/master/LICENSE) also included in this repository as [LICENSE](LICENSE). Variant: Rounded, optical size 24, weight 400, grade 0. The CDN endpoint does not expose a revision. Geometry is unchanged. The six activity icons replace the white fill with the `activity_icon` system accent colour, for the notification large icon. The AppCompat-only tint attribute was removed so Compose can apply theme tint and Android can use the existing white alpha mask for small notification icons.
 
 - Fill 0 and 1: `home`, `history`, `settings`
 - Fill 0: `apps`

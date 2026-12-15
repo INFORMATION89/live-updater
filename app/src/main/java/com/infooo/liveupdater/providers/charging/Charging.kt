@@ -66,8 +66,11 @@ class Charging(private val packageName: String, private val label: String) {
             reset()
             return result
         }
+        // A dropout keeps the last smoothed value for two intervals; a known pause drops it at once.
         val lastAt = lastValidAt
-        if (lastAt != null && sample.at - lastAt > (previous?.interval ?: sample.interval) * 2) smoothed = null
+        if (sample.charging == false ||
+            (lastAt != null && sample.at - lastAt > (previous?.interval ?: sample.interval) * 2)
+        ) smoothed = null
         if (watts != null) {
             smoothed = smoothed?.let { it + EMA_ALPHA * (watts - it) } ?: watts
             peak = maxOf(peak ?: watts, watts)
@@ -75,7 +78,7 @@ class Charging(private val packageName: String, private val label: String) {
         }
         lastSample = sample
         val reading = Reading.Charging(
-            sample.percent, smoothed.takeIf { watts != null }, sample.voltageMv,
+            sample.percent, smoothed, sample.voltageMv,
             sample.temperature.takeIf { it in MIN_TEMP_TENTHS..MAX_TEMP_TENTHS },
             sample.etaMs, sample.plug, sample.interactive,
             if (measuredMs > 0) integrated / measuredMs else null, peak,
@@ -93,8 +96,13 @@ class Charging(private val packageName: String, private val label: String) {
     fun expire(now: Long): ProviderEvent? {
         val sample = lastSample ?: return null
         val reading = lastReading ?: return null
-        if (now - sample.at <= sample.interval * 2 || (reading.watts == null && reading.etaMs == null)) return null
-        val stale = reading.copy(watts = null, etaMs = null)
+        val limit = sample.interval * 2
+        // A held value ages from the sample that measured it.
+        val stale = reading.copy(
+            watts = reading.watts.takeIf { now - (lastValidAt ?: sample.at) <= limit },
+            etaMs = reading.etaMs.takeIf { now - sample.at <= limit },
+        )
+        if (stale == reading) return null
         lastReading = stale
         return ProviderEvent.Observed(Observation(KEY, packageName, label, stale))
     }

@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
@@ -96,13 +97,17 @@ internal class Publisher(
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // The shade shows the app's own icon beside the content; the large icon names the activity there.
+        val largeIcon = Icon.createWithResource(context, icon)
         val public = Notification.Builder(context, channel)
             .setSmallIcon(icon)
+            .setLargeIcon(largeIcon)
             .setContentTitle(context.getString(R.string.active_activities))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .build()
         val builder = nativeBuilder(context, channel, promote = true)
             .setSmallIcon(icon)
+            .setLargeIcon(largeIcon)
             .setContentTitle(display.title)
             .setContentText(display.text)
             .setContentIntent(contentIntent)
