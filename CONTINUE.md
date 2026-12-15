@@ -7,7 +7,7 @@ Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5
 - `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds unpushed commits with the Pixel acceptance fixes and the plain launcher circle; no further CI run is authorized.
 - Pixel acceptance fixes (Claude Sonnet 5.5, findings by Claude Opus 5.5): a transfer named only in the notification sub-text is detected; each Live Update carries its activity icon as the large icon; one or two missing current samples no longer switch the chip from watts to percentage (likely cause from code reading, not proven on a device). Emulator shade screenshots: `build/deliverables/screenshots-shade/`.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
-- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-circle.apk` (not committed), SHA-256 `038905d690a3938ed61869c3af9d2ead56e86dbac10839379826362f3c0f4345`, built by Claude Opus 5.5 from a clean export. It adds the plain-circle launcher icon the owner asked for. Version 0.1.0, unchanged.
+- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-small-icon.apk` (not committed), SHA-256 `a0b37e4109d811a6000e2792c48c4f1b9abccbccd339affc6deb36306fc64cfc`, built by Claude Opus 5.5 from a clean export. It has the plain-circle launcher icon and the smaller large icon the owner asked for. Version 0.1.0, unchanged. Android's shade caches the launcher icon per package, so after an icon change the old one stays until System UI restarts.
 
 ## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 

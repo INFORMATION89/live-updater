@@ -98,7 +98,7 @@ internal class Publisher(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         // The shade shows the app's own icon beside the content; the large icon names the activity there.
-        val largeIcon = Icon.createWithResource(context, icon)
+        val largeIcon = Icon.createWithResource(context, largeIcon(icon))
         val public = Notification.Builder(context, channel)
             .setSmallIcon(icon)
             .setLargeIcon(largeIcon)
@@ -238,6 +238,17 @@ internal fun activityIcon(kind: Kind, variant: Variant? = null) = when (variant)
         Kind.PROGRESS -> R.drawable.ic_sync_filled
         Kind.TIMER -> R.drawable.ic_timer_filled
     }
+}
+
+/** The same symbol with a margin, because Android fills a fixed area with the large icon. */
+@DrawableRes
+private fun largeIcon(@DrawableRes icon: Int) = when (icon) {
+    R.drawable.ic_download_filled -> R.drawable.large_download
+    R.drawable.ic_upload_filled -> R.drawable.large_upload
+    R.drawable.ic_coffee_filled -> R.drawable.large_coffee
+    R.drawable.ic_timer_filled -> R.drawable.large_timer
+    R.drawable.ic_battery_charging_full_filled -> R.drawable.large_battery_charging_full
+    else -> R.drawable.large_sync
 }
 
 internal val Reading.icon get() = activityIcon(kind, variant)
