@@ -129,7 +129,7 @@ Compose: standard Icon(painterResource(...), contentDescription=...) with Materi
 
 Notifications: stable, local, simple monochrome alpha-mask small icon (opaque white silhouette, transparent background), sourced from filled official Material Symbols, suitable at small sizes; Android controls tint and sizing. Use Notification.Builder.setSmallIcon with local drawable resource; use shared semantic mapping where feasible. Never use an adaptive launcher icon, colored bitmap, emoji, or source-app icon as the status-bar glyph. Verify legibility on chip, shade, light/dark and lock screen. Do not modify icon geometry to show changing numeric readings; use native short critical text/progress instead.
 
-Launcher: use Android Studio Image Asset Studio adaptive icon template with official notifications_active foreground, theme-compatible background and monochrome layer; temporary Alpha identity, no original logo design in MVP. If launcher asset import requires conversion, use official tooling, no drawn glyph. Keep separate launcher and notification resources.
+Launcher: plain adaptive icon, dynamic-color background with transparent foreground and monochrome layers (owner decision 2026-12-14, replacing the notifications_active bell); temporary Alpha identity, no original logo design in MVP. If launcher asset import requires conversion, use official tooling, no drawn glyph. Keep separate launcher and notification resources.
 
 Review gate: verify icons are official imported resources with attribution, no manual paths or old icon dependencies, semantic mapping reused, theme tint and accessibility correct; test notification masks and launcher themed icon. No icon files imported or runtime verification performed by this documentation change.
 

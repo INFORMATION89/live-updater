@@ -32,7 +32,7 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `
 | A11 | Failed settings reads retry, then stop processing, also after startup, instead of using defaults; a corrupt file returns to setup. | No test injects a read failure. |
 | A14 | Failed snapshot means "unknown", not "all gone"; snoozed notifications are included in reconciliation and hidden without ending; unreadable extras are missing evidence. | `SourceListener` itself has no automated test; runtime tests inject sources. |
 | D07, D09 | Lab cards with sliders, pause/resume, real monotonic clock, timer expiry, per-activity posted/promoted flags, 15-minute timeout. | Lock screen, timeout expiry, process-death cleanup, manual swipe. |
-| LU-01 | Small icons are correct in the chip. The shade's round identity icon is the launcher bell and cannot be changed; each Live Update also sets the activity icon as its large icon, in the system accent colour. | Pixel rendering of the large icon. Launcher art is decision 4. |
+| LU-01 | Small icons are correct in the chip. The shade's round identity icon is always the launcher icon, now a plain circle; each Live Update also sets the activity icon as its large icon, in the system accent colour. | Pixel rendering of the large icon. Launcher art is decision 4. |
 | LU-05, D03 | History has day headings; each card shows app, end time, outcome, duration and charging power. Download, upload, focus and break are stored (database version 2, migration tested). | Duplicate or zero-second Granola entries are not reproduced on a device. |
 | LU-09 | Native ProgressStyle unchanged; in-app Material 3 indicators stay separate. | Pixel rendering. |
 | LU-12 | Native sources are skipped, paused and unpromotable states are dashboard-only. | Per-app comparison on a real phone. |
@@ -57,7 +57,7 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `
 1. Stay on Material3 1.4.0 until after Alpha; see "Deferred upgrades" in PLAN.md.
 2. History keeps individual cards, with day headings.
 3. Activity colours stay dynamic; icons and text distinguish activities.
-4. Launcher icon unchanged.
+4. Launcher icon is a plain dynamic-color circle. The owner replaced the bell on 2026-12-14 because it distracted in the shade.
 5. Settings are grouped into Activities, Charging, Apps and Permissions. Home shows a permission card only for what is missing. Net power is the charging card headline.
 6. Opting out: excluding an app or turning off a provider removes its sessions and Live Updates with no history entry (tested).
 
@@ -72,4 +72,4 @@ Evidence keys: **JVM** = `RegressionTest`/`FixturesTest` (32 tests). **EMU** = `
 | Timer, focus | timer | same |
 | Break | coffee | same |
 
-Settings switches show the kind icon (battery, sync, timer). A paused activity keeps its icon and says "Paused" in the app; it has no notification. Android tints the small icon and draws the launcher icon as the round identity icon in the shade; that one cannot be changed. The activity icon is also set as the large icon (`values` and `values-night` system accent).
+Settings switches show the kind icon (battery, sync, timer). A paused activity keeps its icon and says "Paused" in the app; it has no notification. Android tints the small icon and draws the launcher icon as the round identity icon in the shade; that one cannot vary by activity, so it is a plain circle. The activity icon is also set as the large icon (`values` and `values-night` system accent).

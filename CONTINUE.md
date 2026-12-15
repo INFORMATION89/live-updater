@@ -4,17 +4,17 @@ Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5
 
 ## State
 
-- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds one unpushed commit with the Pixel acceptance fixes; no further CI run is authorized.
+- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds unpushed commits with the Pixel acceptance fixes and the plain launcher circle; no further CI run is authorized.
 - Pixel acceptance fixes (Claude Sonnet 5.5, findings by Claude Opus 5.5): a transfer named only in the notification sub-text is detected; each Live Update carries its activity icon as the large icon; one or two missing current samples no longer switch the chip from watts to percentage (likely cause from code reading, not proven on a device). Emulator shade screenshots: `build/deliverables/screenshots-shade/`.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
-- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-b49dbee.apk` (not committed), SHA-256 `a23b1319c3a2dbe52ada34586c4377862873e85e5a54c0f077250abadeb4df5b`. Version 0.1.0, unchanged.
+- Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-circle.apk` (not committed), SHA-256 `038905d690a3938ed61869c3af9d2ead56e86dbac10839379826362f3c0f4345`, built by Claude Opus 5.5 from a clean export. It adds the plain-circle launcher icon the owner asked for. Version 0.1.0, unchanged.
 
 ## Verification (macOS arm64, Temurin/OpenJDK 17.0.21, Android SDK 36)
 
 - `:app:testDebugUnitTest` 37 passed; `:app:lintDebug` 0 errors, 18 warnings (pinned versions, one plural, adaptive icon qualifier), 2 hints; `assembleDebug` and `assembleRelease` passed.
 - `:app:connectedDebugAndroidTest` 9 passed on the `liveupdater-api36` emulator (`system-images;android-36.1;google_apis;arm64-v8a`). It needs a fresh install (`adb uninstall com.infooo.liveupdater` first). The older `android-36;default` image refuses Live Updates and fails these tests.
 - Both APKs: no INTERNET or accessibility permission. Release has no Lab strings or classes.
-- The permission and Lab-string inspection above predates the fixes; they add no permission or Lab code. Before them, Claude Opus 5.5 re-ran unit (32) and emulator (9) tests, lint and both builds from a clean archive of `d863cc2`. The final CI run for this batch is authorized; any further run needs approval. No physical device test.
+- The permission and Lab-string inspection above predates the fixes; they add no permission or Lab code. Before them, Claude Opus 5.5 re-ran unit (32) and emulator (9) tests, lint and both builds from a clean archive of `d863cc2`. After the fixes and the icon change it re-ran unit (37) and emulator (9) tests, lint and both builds from a clean export. Any further CI run needs approval. The owner's device pass is in progress.
 
 ## Behavior changes to know
 

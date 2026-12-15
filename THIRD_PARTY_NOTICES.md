@@ -24,7 +24,7 @@ Copyright Google LLC. Official Android VectorDrawable exports downloaded 2026-12
 
 - Fill 0 and 1: `home`, `history`, `settings`
 - Fill 0: `apps`
-- Fill 1: `battery_charging_full`, `sync`, `timer`, `notifications_active`, and (downloaded 2026-12-14) `download`, `upload`, `coffee`
+- Fill 1: `battery_charging_full`, `sync`, `timer`, and (downloaded 2026-12-14) `download`, `upload`, `coffee`
 
 Source URL pattern: `https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/{symbol}/{default|fill1}/24px.xml`.
 
