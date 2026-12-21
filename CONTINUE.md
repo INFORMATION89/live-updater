@@ -4,7 +4,7 @@ Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5
 
 ## State
 
-- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds unpushed commits with the Pixel acceptance fixes and the plain launcher circle; no further CI run is authorized.
+- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds unpushed commits with the Pixel acceptance fixes, the plain launcher circle and the 2026-12-21 audit fixes (see the audit section below); no further CI run is authorized.
 - Pixel acceptance fixes (Claude Sonnet 5.5, findings by Claude Opus 5.5): a transfer named only in the notification sub-text is detected; each Live Update carries its activity icon as the large icon; one or two missing current samples no longer switch the chip from watts to percentage (likely cause from code reading, not proven on a device). Emulator shade screenshots: `build/deliverables/screenshots-shade/`.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
 - Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-small-icon.apk` (not committed), SHA-256 `a0b37e4109d811a6000e2792c48c4f1b9abccbccd339affc6deb36306fc64cfc`, built by Claude Opus 5.5 from a clean export. It has the plain-circle launcher icon and the smaller large icon the owner asked for. Version 0.1.0, unchanged. Android's shade caches the launcher icon per package, so after an icon change the old one stays until System UI restarts.
@@ -47,3 +47,13 @@ Independent read-only review of `19cc19c..6ad18b3` by a second Claude Sonnet 5.5
 ## Final MVP batch (2026-12-14)
 
 The owner-approved design decisions are implemented in `137b2b4` and `d863cc2`, reviewed by Claude Opus 5.5 (code and rendered screenshots) and pushed once for the final CI run. Approved behaviour: excluding an app or turning off a provider writes no history entry. Screenshots are in `build/deliverables/screenshots-final/` (not committed); app labels appear as package names there because the sources were injected rather than posted by those apps.
+
+## Audit pass (2026-12-21)
+
+By SubQ Savant 1.4 Free. Branch `fix/stabilization`, committed on top of `df66f8b`; not pushed.
+
+- Fixed: opting out discarded a session but kept its persisted identity, so re-enabling a provider or app could restore the old generation and its dismissed state (`Runtime.forget`). The detected-app cap could drop an excluded app, leaving no row through which to undo the exclusion (`mergeDetected`, JVM-tested). A battery update without a plug value rescheduled a sampling tick forever when no charging session was tracked.
+- Removed the unused `promotionAvailable` and `actualPromoted`; moved the adaptive launcher icon to `mipmap-anydpi` (minSdk 36); used primitive Compose state for the Lab counters; the setup screen now shows a failed settings save.
+- This build is newer than the owner's device-pass APK (`live-updater-debug-small-icon.apk`), so that pass does not cover it. Debug APK for this audit: `build/deliverables/live-updater-debug-audit-2026-12-21.apk`, SHA-256 `ade6c8e1bf75c2dcf071772c76b8bec158d56a4cb010a4228bd17e312bf3f0a6`.
+- Verification (macOS arm64, Homebrew OpenJDK 17.0.21.1, Android SDK 36, build directory outside the Drive checkout): `:app:testDebugUnitTest` 38 passed (29 Regression, 9 Fixtures); `:app:lintDebug` 0 errors, 17 warnings (pinned versions, targetSdk 36, one plural, the packaged OFL text); `assembleDebug` and `assembleRelease` passed. Both APKs have no INTERNET permission; the release has no `lab_intro` resource.
+- Not run: `connectedDebugAndroidTest` (needs an emulator/device and approval), full CI (needs approval) and the owner's Pixel pass.

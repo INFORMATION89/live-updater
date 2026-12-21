@@ -62,10 +62,6 @@ internal class Publisher(
 
     fun canPromote() = manager.canPostPromotedNotifications()
 
-    fun actualPromoted() = manager.activeNotifications.count {
-        it.notification.channelId == channel && it.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0
-    }
-
     fun promoted(tag: String) = manager.activeNotifications.any {
         it.tag == tag && it.notification.flags and Notification.FLAG_PROMOTED_ONGOING != 0
     }

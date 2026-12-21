@@ -2,6 +2,7 @@ package com.infooo.liveupdater
 
 import com.infooo.liveupdater.core.*
 import com.infooo.liveupdater.data.HistoryEntry
+import com.infooo.liveupdater.data.mergeDetected
 import com.infooo.liveupdater.data.retained
 import com.infooo.liveupdater.ui.byDay
 import com.infooo.liveupdater.providers.charging.Charging
@@ -297,6 +298,14 @@ class RegressionTest {
         assertNull(stale.watts)
         assertNull(stale.etaMs)
         assertNull("reported once", source.expire(interval * 3))
+    }
+
+    @Test fun detectedListKeepsExcludedAppsUnderTheCap() {
+        assertEquals(setOf("a", "b"), mergeDetected(setOf("a", "b", "c"), emptySet(), emptySet(), 2))
+        assertEquals(setOf("excluded", "new"),
+            mergeDetected(setOf("new", "old"), setOf("old"), setOf("excluded"), 2))
+        assertEquals(setOf("excluded"), mergeDetected(setOf("new"), emptySet(), setOf("excluded"), 1))
+        assertEquals(setOf("a", "b"), mergeDetected(setOf("a"), setOf("b", "a"), emptySet(), 5))
     }
 
     @Test fun historyIsGroupedByLocalDayNewestFirst() {

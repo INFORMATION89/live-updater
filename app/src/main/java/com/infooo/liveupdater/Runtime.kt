@@ -203,6 +203,9 @@ internal class Runtime(
     private fun forget(predicate: (Observation) -> Boolean) {
         val keys = sessions.value.values.filter { predicate(it.observation) }.map { it.observation.key }
         reducer.discard(predicate)
+        // An opted-out session is not restored: keeping its identity would reuse its generation
+        // and its dismissed state if the same source were enabled again.
+        metadata.value -= keys.toSet()
         keys.forEach(::release)
     }
 

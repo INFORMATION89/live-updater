@@ -37,6 +37,20 @@ private val onboarding = booleanPreferencesKey("setup_done")
 private val identities = stringSetPreferencesKey("active_generations")
 private const val MAX_DETECTED = 256
 
+/**
+ * Keeps [excluded] packages in the detected list even when the cap is reached: they are the only
+ * rows the user can act on to undo an exclusion. The rest keeps the newest first.
+ */
+internal fun mergeDetected(
+    recent: Set<String>,
+    current: Set<String>,
+    excluded: Set<String>,
+    max: Int,
+): Set<String> {
+    val room = (max - excluded.size).coerceAtLeast(0)
+    return excluded + (recent + current - excluded).take(room)
+}
+
 data class Options(
     val enabled: Set<Kind> = Kind.entries.toSet(),
     val excluded: Set<String> = emptySet(),
@@ -74,8 +88,7 @@ class PreferenceStore(private val context: Context) {
     }
 
     suspend fun detect(packages: Set<String>) = context.store.edit {
-        val current = it[detected].orEmpty()
-        it[detected] = (packages + current + it[excluded].orEmpty()).take(MAX_DETECTED).toSet()
+        it[detected] = mergeDetected(packages, it[detected].orEmpty(), it[excluded].orEmpty(), MAX_DETECTED)
     }
 
     suspend fun setCardPercent(value: Boolean) = context.store.edit { it[cardPercent] = value }

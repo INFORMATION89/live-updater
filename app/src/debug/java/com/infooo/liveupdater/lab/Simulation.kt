@@ -3,6 +3,7 @@ package com.infooo.liveupdater.lab
 import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.infooo.liveupdater.R
@@ -53,9 +54,9 @@ internal class Simulation(context: Context) {
 
     var statuses by mutableStateOf(emptyList<LabStatus>())
         private set
-    var samples by mutableStateOf(0)
+    var samples by mutableIntStateOf(0)
         private set
-    var posts by mutableStateOf(0)
+    var posts by mutableIntStateOf(0)
         private set
     var canPost by mutableStateOf(publisher.canPost())
         private set

@@ -74,10 +74,17 @@ internal class BatteryApi(
     private fun update() {
         val intent = battery ?: return
         val plugged = intent.int(BatteryManager.EXTRA_PLUGGED)
-        // A missing extra is not evidence of an unplug, and must not stop sampling.
+        // A missing extra is not evidence of an unplug, and must not stop sampling a session.
         if (plugged == Int.MIN_VALUE) {
             charging.expire(SystemClock.elapsedRealtime())?.let(provider::emit)
-            if (ticker?.isActive != true) schedule(charging.interval ?: SLEEP_MS)
+            val interval = charging.interval
+            if (interval == null) {
+                // Nothing is tracked, so there is nothing to expire: do not poll forever.
+                ticker?.cancel()
+                ticker = null
+            } else if (ticker?.isActive != true) {
+                schedule(interval)
+            }
             return
         }
         ticker?.cancel()

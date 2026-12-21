@@ -125,6 +125,7 @@ internal fun LiveUpdaterScreen(
                                 else CircularProgressIndicator()
                             }
                         } else if (!options.setupDone) {
+                            if (storageIssue) item { Text(stringResource(R.string.storage_issue), color = MaterialTheme.colorScheme.error) }
                             item { Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge) }
                             item { PermissionSection(permissions) }
                             item {
