@@ -1,6 +1,6 @@
 # Development readiness — 2026-12-04
 
-Approved preparation for the frozen MVP; no application code or device verification yet. Use this as the technical reference for IMPLEMENTATION.md. Numeric performance targets and concrete library versions below are engineering defaults, subject to measured verification, not observed results.
+Approved preparation for the frozen MVP, written before implementation; physical device verification is still pending. Use this as the technical reference for IMPLEMENTATION.md. Numeric performance targets and concrete library versions below are engineering defaults, subject to measured verification, not observed results.
 
 ## 1. Platform contracts and edge cases
 
@@ -68,20 +68,38 @@ Separate source lifecycle from presentation: detected -> active <-> paused -> te
 - [ ] EN/ES resources, dynamic theme, dark mode, large text, TalkBack labels, accessible touch targets.
 - [ ] No internet, raw notification logs, personal fixture data, backup leakage, exported debug components or privileged permissions.
 - [ ] Synthetic fixtures exercised by tests; Developer Lab absent from release; tests/lint/assembleDebug outcomes recorded; no weakened checks.
-- [ ] One implementation PR, no merge/release; exact artifact path, build environment and remaining blockers in CONTINUE.md; Made by ChatGPT.
+- [ ] One implementation PR, no merge/release; exact artifact path, build environment and remaining blockers in CONTINUE.md; signed with the actual model identity.
 
 ## 7. Owner physical device checklist
-Record Android version/OEM, build SHA, APK variant, result (pass/fail/blocked/not run), expected vs observed, sanitized logs only. Install debug APK. Test:
-- [ ] Fresh install, notification permission deny/grant, notification access deny/grant/revoke while active, promotion toggle; fallback and dashboard remain usable. Test disabled app channel.
-- [ ] Developer Lab: progress determinate/indeterminate, timer and charging, two/three concurrent tasks, close/reset; no debug history residue. Actual status-bar chip, expanded shade and lock-screen privacy independently checked.
-- [ ] Real download/upload: start, update, pause/cancel, complete, concurrent apps; no duplicate native update; tap original app; manual derived dismissal not resurrected; per-app exclude.
-- [ ] Pomo Cat real focus/break (observed titles), pause/reset/resume/phase transition, background; locally inspect only allowlisted metadata; no assumed durations or completion. Google Clock native skip.
-- [ ] USB and wireless charging where available: plug/unplug, screen on/off, full/charge limit, unsupported current/ETA, negative/zero current, user mode selection, process restart, force-stop/relaunch and reboot. Compare displayed battery % with Settings; wattage is net battery power, not charger reading.
-- [ ] Concurrent charging/download/timer, notification listener disconnect/reconnect, permission revoked, stale cleanup after process death. Force-stop behavior documented.
-- [ ] History expiry via injected time in automated tests plus clear history in UI; app label/type/outcome only. EN/ES, light/dark, font scale and TalkBack.
-- [ ] 30 min idle/charging resource measurements against budgets; capture actual sample/post counts. Report OS/OEM limitations and retest after fixes.
-- [ ] Optional post-MVP: AirPods Pro 90% observation follow-up; confirm public API access and disconnect/revoke; do not block Alpha for this.
-No release before owner physical acceptance; record unsupported cases rather than mark pass. No device evidence currently.
+
+One pass with one APK. For each line record PASS, FAIL, BLOCKED or NOT RUN, with Android version, model, APK SHA-256 and what was observed. Check chip, expanded shade, lock screen and in-app card separately. Sanitized evidence only.
+
+Setup and permissions
+- [ ] Fresh install: nothing from other apps appears before "Finish setup".
+- [ ] Deny, grant and revoke notifications, notification access and Live Updates while something is active: no ordinary notification appears; the app says it is shown only there; no false history entry.
+
+Charging
+- [ ] USB and wireless: chip and card show net watts and time remaining, no percentage; the Settings switch adds it.
+- [ ] Charge limit or pause: the update disappears silently and returns on resume. Full and unplug remove it, with one history entry.
+- [ ] Screen off and on, app closed, restart, force-stop, reboot. Compare the estimate with Android's, with times noted.
+- [ ] Dismiss the chip, clear history, reopen: it stays dismissed. With notification access, it returns on the next plug-in.
+
+AirSync (LU-04)
+- [ ] While charging: baseline, start AirSync, lock, reconnect, stop. Note whether the chip is displaced or the notification removed, and whether Home shows "Update dismissed" or "Not being observed right now".
+
+Sources
+- [ ] Download and upload: update, pause, cancel, complete, two apps at once. Original notifications stay. No duplicate of a native Live Update. Outcomes in History are truthful, including wording in Spanish.
+- [ ] Tap a transfer card, then "Open source app": the source opens.
+- [ ] Snooze a source notification, change a setting, unsnooze: one session, no history entry.
+- [ ] Pomo Cat focus, break, pause, reset, phase change. Google Clock is skipped.
+- [ ] Turn notification access off and on during a transfer: one session, no duplicate.
+
+Developer Lab
+- [ ] Each activity and all three: go Home, open the shade, lock, return, stop. Swipe one away: it stays away. Leave 15 minutes: it stops. Kill the app: leftovers are gone on reopen.
+
+Appearance and budgets
+- [ ] EN/ES, light/dark, large font, TalkBack, icon legibility.
+- [ ] 30-minute idle and charging budgets from section 5.
 
 ## 8. Icon asset contract (2026-12-04)
 Owner requested a predefined icon policy to avoid custom drawing. Engineering defaults: Material Symbols Rounded, weight 400, grade 0, optical size 24, fill 0 for normal UI and fill 1 for selected navigation / notification glyphs where appropriate. This is a proposed consistent visual default, not a change to the frozen functional scope.
@@ -122,3 +140,6 @@ The final review also checks every rule R01–R14 in [RULES.md](RULES.md). Inclu
 
 ## 10. Superseding owner notification policy (2026-12-07)
 Apply PLAN.md Live Updates-only decision and LU-13 in place of earlier ordinary-notification fallback examples. No intentionally unpromoted alerts or notifications; dashboard-only when eligibility/permission is known unavailable. Native requested promotion may still be demoted by OS; test supported reconciliation, no polling/repost loop. Charging pause cancels only presentation, keeps observed session, no false terminal write; resume if verified and not suppressed. Verify real source notifications untouched; add focused regression to existing consolidated matrix, no new CI or device control authorization.
+- Countdown in deep sleep: the chip and notification disappear at zero with the screen off; on wake the app shows no expired timer and History has one entry.
+- Swipe away each kind of update, with and without notification access; it must not return.
+- TalkBack on Home, History and Settings; font scale 2.0 and largest display size on the owner's device.
