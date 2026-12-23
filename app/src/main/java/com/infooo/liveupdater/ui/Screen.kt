@@ -55,6 +55,7 @@ internal fun LiveUpdaterScreen(
     listenerSettings: () -> Unit,
     notificationSettings: () -> Unit,
     promotionSettings: () -> Unit,
+    dndSettings: () -> Unit,
 ) {
     val context = LocalContext.current
     val ready by runtime.ready.collectAsStateWithLifecycle()
@@ -81,7 +82,7 @@ internal fun LiveUpdaterScreen(
     LaunchedEffect(tab) { if (tab == Tab.HISTORY) runtime.pruneHistory() }
     val history = if (tab == Tab.HISTORY) runtime.history.collectAsStateWithLifecycle(emptyList()).value else emptyList()
     BackHandler(apps || lab) { apps = false; lab = false }
-    val permissions = permissions(access, listenerSettings, notificationSettings, promotionSettings)
+    val permissions = permissions(access, listenerSettings, notificationSettings, promotionSettings, dndSettings)
     LiveUpdaterTheme {
         Scaffold(
             topBar = {
@@ -127,7 +128,7 @@ internal fun LiveUpdaterScreen(
                         } else if (!options.setupDone) {
                             if (storageIssue) item { Text(stringResource(R.string.storage_issue), color = MaterialTheme.colorScheme.error) }
                             item { Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyLarge) }
-                            item { PermissionSection(permissions) }
+                            item { PermissionSection(permissions.filter { it.required }) }
                             item {
                                 Button(onClick = { runtime.save { finishSetup() } }) { Text(stringResource(R.string.continue_setup)) }
                             }
@@ -164,7 +165,7 @@ internal fun LiveUpdaterScreen(
                                             }
                                         }
                                     }
-                                    items(permissions.filterNot { it.granted }, key = { it.title }) {
+                                    items(permissions.filter { !it.granted && it.required }, key = { it.title }) {
                                         MissingPermissionCard(it)
                                     }
                                 }

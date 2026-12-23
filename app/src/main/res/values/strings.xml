@@ -34,6 +34,10 @@
     <string name="promotion_allowed">Android can promote eligible updates.</string>
     <string name="promotion_explanation">Live Updates are off for this app, so activities appear only here.</string>
     <string name="promotion_settings">Live Update settings</string>
+    <string name="dnd_title">Do Not Disturb access</string>
+    <string name="dnd_granted">Live Updater is allowed to ask Android to interrupt Do Not Disturb.</string>
+    <string name="dnd_explanation">Optional: allow Do Not Disturb access so a Live Update can appear while Do Not Disturb is on. Android still decides which notifications interrupt.</string>
+    <string name="dnd_settings">Do Not Disturb access settings</string>
     <string name="charging_recovery">Charging monitoring runs while Live Updater is open or Android keeps its notification listener connected. Reopen the app to resume monitoring after a force stop.</string>
     <string name="no_activities">No active activities</string>
     <string name="dismissed">Update dismissed</string>

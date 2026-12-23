@@ -34,6 +34,10 @@
     <string name="promotion_allowed">Android puede destacar las actualizaciones elegibles.</string>
     <string name="promotion_explanation">Las actualizaciones en vivo están desactivadas para esta app, así que las actividades solo aparecen aquí.</string>
     <string name="promotion_settings">Ajustes de actualizaciones en vivo</string>
+    <string name="dnd_title">Acceso a No molestar</string>
+    <string name="dnd_granted">Se permite que Live Updater pida a Android interrumpir No molestar.</string>
+    <string name="dnd_explanation">Opcional: permite el acceso a No molestar para que una actualización en vivo pueda aparecer mientras No molestar está activado. Android sigue decidiendo qué notificaciones interrumpen.</string>
+    <string name="dnd_settings">Ajustes de acceso a No molestar</string>
     <string name="charging_recovery">El seguimiento de carga funciona mientras Live Updater está abierto o Android mantiene conectado su receptor de notificaciones. Vuelve a abrir la app para reanudarlo después de una detención forzada.</string>
     <string name="no_activities">Sin actividades activas</string>
     <string name="dismissed">Actualización descartada</string>

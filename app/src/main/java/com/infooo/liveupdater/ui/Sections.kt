@@ -59,9 +59,17 @@ internal class Permission(
     @param:StringRes val action: Int,
     val granted: Boolean,
     val open: () -> Unit,
+    /** Optional permissions are listed in Settings but never shown as a Home attention card. */
+    val required: Boolean = true,
 )
 
-internal fun permissions(access: Access, listener: () -> Unit, notices: () -> Unit, promotion: () -> Unit) = listOf(
+internal fun permissions(
+    access: Access,
+    listener: () -> Unit,
+    notices: () -> Unit,
+    promotion: () -> Unit,
+    dnd: () -> Unit,
+) = listOf(
     Permission(
         R.string.listener_title,
         when {
@@ -80,6 +88,11 @@ internal fun permissions(access: Access, listener: () -> Unit, notices: () -> Un
         R.string.live_updates_title,
         if (access.promotion) R.string.promotion_allowed else R.string.promotion_explanation,
         R.string.promotion_settings, access.promotion, promotion,
+    ),
+    Permission(
+        R.string.dnd_title,
+        if (access.dnd) R.string.dnd_granted else R.string.dnd_explanation,
+        R.string.dnd_settings, access.dnd, dnd, required = false,
     ),
 )
 

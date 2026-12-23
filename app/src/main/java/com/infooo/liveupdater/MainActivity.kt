@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                     } else openSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 },
                 promotionSettings = { openSettings(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS) },
+                dndSettings = { openSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS) },
             )
         }
     }

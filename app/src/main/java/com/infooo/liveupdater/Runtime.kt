@@ -31,7 +31,8 @@ private const val DEADLINE_JITTER_MS = 500L
 private const val STALE_GRACE_MS = 30 * SECOND_MS
 
 data class Access(val listener: Boolean = false, val connected: Boolean = false,
-                  val notifications: Boolean = false, val promotion: Boolean = false)
+                  val notifications: Boolean = false, val promotion: Boolean = false,
+                  val dnd: Boolean = false)
 
 internal class Runtime(
     private val context: Context,
@@ -167,7 +168,8 @@ internal class Runtime(
         expireTimers()
         val previous = access.value
         val granted = listenerGranted()
-        val next = Access(granted, granted && sourceSnapshot != null, publisher.canPost(), publisher.canPromote())
+        val next = Access(granted, granted && sourceSnapshot != null, publisher.canPost(), publisher.canPromote(),
+            dndAccess())
         mutableAccess.value = next
         if (!next.listener) {
             // Lost permission ends the observed segment with an unknown outcome (READINESS section 4).
@@ -199,6 +201,10 @@ internal class Runtime(
             battery.setRunning(monitor)
         }
     }
+
+    /** A user grant in Android settings, not a runtime permission; it never bypasses DND by itself. */
+    private fun dndAccess() =
+        context.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted()
 
     private fun forget(predicate: (Observation) -> Boolean) {
         val keys = sessions.value.values.filter { predicate(it.observation) }.map { it.observation.key }
