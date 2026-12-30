@@ -4,7 +4,7 @@ Updated 2026-12-14 by Claude Sonnet 5.5; state and final review by Claude Opus 5
 
 ## State
 
-- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. `fix/stabilization` adds unpushed commits with the Pixel acceptance fixes, the plain launcher circle and the 2026-12-21 audit fixes (see the audit section below); no further CI run is authorized.
+- `impl/mvp` (draft PR #1) holds the final MVP batch up to `1a72b8c`. The Pixel acceptance fixes, the plain launcher circle, the 2026-12-21 audit fixes and the Do Not Disturb row were added on top on 2026-12-30, with one more CI run the owner approved. Further runs need a new approval.
 - Pixel acceptance fixes (Claude Sonnet 5.5, findings by Claude Opus 5.5): a transfer named only in the notification sub-text is detected; each Live Update carries its activity icon as the large icon; one or two missing current samples no longer switch the chip from watts to percentage (likely cause from code reading, not proven on a device). Emulator shade screenshots: `build/deliverables/screenshots-shade/`.
 - Dispositions, limits and open decisions: [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Device checklist: [READINESS.md](READINESS.md) section 7.
 - Debug APK for the owner's device pass: `build/deliverables/live-updater-debug-small-icon.apk` (not committed), SHA-256 `a0b37e4109d811a6000e2792c48c4f1b9abccbccd339affc6deb36306fc64cfc`, built by Claude Opus 5.5 from a clean export. It has the plain-circle launcher icon and the smaller large icon the owner asked for. Version 0.1.0, unchanged. Android's shade caches the launcher icon per package, so after an icon change the old one stays until System UI restarts.
@@ -41,7 +41,7 @@ Independent read-only review of `19cc19c..6ad18b3` by a second Claude Sonnet 5.5
 
 ## Next
 
-1. Update the PR description (needs `gh auth login`).
+1. Update the PR description.
 2. Owner device pass, including the three fixes on the Pixel. No merge or release before it.
 
 ## Final MVP batch (2026-12-14)
@@ -50,7 +50,7 @@ The owner-approved design decisions are implemented in `137b2b4` and `d863cc2`, 
 
 ## Audit pass (2026-12-21)
 
-By SubQ Savant 1.4 Free. Branch `fix/stabilization`, committed on top of `df66f8b`; not pushed.
+By SubQ Savant 1.4 Free. Branch `fix/stabilization`, committed on top of `df66f8b`.
 
 - Fixed: opting out discarded a session but kept its persisted identity, so re-enabling a provider or app could restore the old generation and its dismissed state (`Runtime.forget`). The detected-app cap could drop an excluded app, leaving no row through which to undo the exclusion (`mergeDetected`, JVM-tested). A battery update without a plug value rescheduled a sampling tick forever when no charging session was tracked.
 - Removed the unused `promotionAvailable` and `actualPromoted`; moved the adaptive launcher icon to `mipmap-anydpi` (minSdk 36); used primitive Compose state for the Lab counters; the setup screen now shows a failed settings save.
