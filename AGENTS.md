@@ -8,11 +8,11 @@ Read [CONTINUE.md](CONTINUE.md) first, then only the parts your task needs:
 |---|---|
 | Any code | [RULES.md](RULES.md): R01 to R14 block a merge. [READINESS.md](READINESS.md): pinned versions, budgets, icons |
 | What to build | [PLAN.md](PLAN.md), [IMPLEMENTATION.md](IMPLEMENTATION.md) |
-| Fixes | [KNOWN_ISSUES.md](KNOWN_ISSUES.md), then [AUDIT.md](AUDIT.md) for the A and D items |
+| Fixes | [KNOWN_ISSUES.md](KNOWN_ISSUES.md): what is fixed, what isn't checked and what the owner decided. The older audit is in git history |
 | A new source, or how something is shown | [INFORMATION_REVIEW.md](INFORMATION_REVIEW.md) |
 | Compatibility with other apps | [INTEGRATIONS.md](INTEGRATIONS.md) |
 
-The app's code is on `impl/mvp` ([draft #1](https://github.com/INFORMATION89/live-updater/pull/1)). Its copies of these files are newer: work from those. Never edit `shared` parts here, they come from INFORMATION89/writing-guide.
+The app's code is on `impl/mvp` ([draft #1](https://github.com/INFORMATION89/live-updater/pull/1)). `main` has older copies of these files: work from this branch. Never edit `shared` parts here, they come from INFORMATION89/writing-guide.
 
 <!-- shared:owner -->
 ## Owner
@@ -88,7 +88,7 @@ Also in this repo:
 ## What may be changed now
 
 - One branch for the app, `impl/mvp`, and one pull request, #1. No merge, version bump or release until the owner has tried it on a real phone.
-- On `main`, corrections wait for the owner's review ([KNOWN_ISSUES.md](KNOWN_ISSUES.md), 2026-12-05). `impl/mvp` records that this was lifted on 2026-12-14 for documented corrections and approved decisions. Follow that branch's copy when you work there.
+- The review gate from 2026-12-05 was lifted on 2026-12-14 for documented corrections and product decisions the owner approved. [KNOWN_ISSUES.md](KNOWN_ISSUES.md) lists them, and what is still the owner's to decide.
 - `catch-up` stops at its report: it doesn't restart paused work.
 - No Shizuku and no Motion-UI in this version. Research on other apps stays small until the main part is accepted.
 

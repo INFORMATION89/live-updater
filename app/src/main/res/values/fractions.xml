@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Margin on each side of the activity symbol inside Android's fixed large icon area. -->
+    <fraction name="large_icon_inset">20%</fraction>
+</resources>

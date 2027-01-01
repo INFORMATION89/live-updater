@@ -90,3 +90,12 @@ Owner motto: **Prioritize information that Android doesn't already display.** Se
 
 ## Superseding notification rule (2026-12-07)
 No standalone ordinary app notifications, including optional Live Status fallback. If promotion is known unavailable, use dashboard-only state; do not deliberately post an unpromoted notification. Native Live Updates remain Android notifications and may be rendered/demoted by Android. This supersedes earlier optional regular fallback examples, preserves original notifications and the five-second Developer Status scope.
+
+## Developer status (deferred)
+
+Feasibility notes from the 2026-12-14 review. Not implemented; it needs the owner's go-ahead after Alpha.
+
+- `Settings.Global.ADB_ENABLED` is public and can be watched with a `ContentObserver`, only while our process is alive.
+- `adb_wifi_enabled` is not in the public android-36 SDK, so R09 forbids using it.
+- Shizuku state needs the Shizuku library.
+- Android already posts its own notification for USB and wireless debugging, so ours would add little.

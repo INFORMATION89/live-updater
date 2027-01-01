@@ -1,0 +1,4 @@
+<resources>
+    <!-- Compose draws the only app bar; this theme covers the window before first composition. -->
+    <style name="Theme.LiveUpdater" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
